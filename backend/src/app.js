@@ -22,24 +22,22 @@ app.get('/health', (req, res) => {
   res.json({ status: 'ok', timestamp: new Date().toISOString() });
 });
 
-// API routes (serão adicionadas depois)
+// Routes
+const authRoutes = require('./routes/auth');
+app.use('/api/auth', authRoutes);
+
+// 404 handler para API
 app.use('/api', (req, res) => {
   res.status(404).json({ error: 'API endpoint não encontrado' });
 });
 
-// 404 handler
+// 404 handler geral
 app.use((req, res) => {
   res.status(404).json({ error: 'Rota não encontrada' });
 });
 
-// Error handler global
-app.use((err, req, res, next) => {
-  console.error('❌ Erro:', err);
-
-  res.status(err.status || 500).json({
-    error: err.message || 'Erro interno do servidor',
-    ...(process.env.NODE_ENV === 'development' && { stack: err.stack })
-  });
-});
+// Error handler global (deve ser o último)
+const errorHandler = require('./middleware/errorHandler');
+app.use(errorHandler);
 
 module.exports = app;
