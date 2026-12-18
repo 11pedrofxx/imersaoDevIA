@@ -1,0 +1,577 @@
+# Casos de Uso - Academia Training App
+
+## 📌 Notas Importantes da v1.1
+
+### Autenticação com Google
+- ✅ Todos os fluxos de registro e login incluem opção "Continuar com Google"
+- ✅ Preenche automaticamente Email e Nome
+
+### Código do Personal (Comportamento Revisado)
+- 🔐 **Código Antigo NÃO é desvinculado** quando novo é gerado
+- 🔐 Alunos vinculados com código antigo **permanecem vinculados permanentemente**
+- 🔐 Novo código é apenas para **novos alunos**
+- 🔐 Personal pode visualizar alunos agrupados por qual código usaram
+
+### Fluxo do Aluno Simplificado
+- ⚡ **Logo após registrar**, aluno é redirecionado direto para **tela de código do personal**
+- ⚡ Essa é a **única tela** para alunos sem personal vinculado
+- ⚡ Apenas após vincular, aluno vê treinos
+
+### Records de Exercícios (Histórico Simplificado)
+- 🏆 **Record = Melhor performance** de um exercício (carga × reps)
+- 🏆 Exemplo: "Supino: 7 reps com 20kg - 15/12/2026"
+- 🏆 Aluno tenta **bater seu próprio record**
+- 🏆 Histórico simplificado: apenas últimos 10 registros por exercício
+
+---
+
+## 1. UC001: Registrar Personal
+
+**Ator Principal:** Personal Trainer
+
+**Precondições:**
+- Pessoa não possui conta no sistema
+- Email válido e único
+
+**Fluxo Principal:**
+1. Personal acessa a tela de registro
+2. Pode escolher entre:
+   - Preencher manualmente: Email, Senha, Nome, (Especialidade - opcional)
+   - Ou clicar em "Continuar com Google"
+3. Se Google: Sistema autentica via Google e preenche Email e Nome automaticamente
+4. Concorda com os termos de serviço
+5. Clica em "Criar Conta"
+6. Sistema valida os dados
+7. Sistema cria a conta e gera **código único do personal** (imutável)
+8. Sistema exibe o código para o personal
+9. Personal é redirecionado para o dashboard
+
+**Fluxo Alternativo (Email já registrado):**
+- 6a. Se email já existe → Exibe erro "Email já cadastrado"
+- 6b. Personal clica em "Voltar ao Login"
+
+**Fluxo Alternativo (Google - Conta Existente):**
+- 2a. Personal clica em "Continuar com Google"
+- 2b. Se email já está registrado → Redireciona para login
+
+**Pós-condições:**
+- Conta criada com tipo "PERSONAL"
+- Código único gerado e armazenado
+- Personal pode criar treinos
+
+---
+
+## 2. UC002: Registrar Aluno
+
+**Ator Principal:** Aluno
+
+**Precondições:**
+- Pessoa não possui conta no sistema
+- Email válido e único
+
+**Fluxo Principal:**
+1. Aluno acessa a tela de registro
+2. Pode escolher entre:
+   - Preencher manualmente: Email, Senha, Nome, (Dados Físicos - opcional: altura, peso)
+   - Ou clicar em "Continuar com Google"
+3. Se Google: Sistema autentica via Google e preenche Email e Nome automaticamente
+4. Concorda com os termos de serviço
+5. Clica em "Criar Conta"
+6. Sistema valida os dados
+7. Sistema cria a conta
+8. **Sistema redireciona direto para tela de vinculação** com campo para inserir código do personal
+9. Exibe mensagem: "Insira o código do seu personal para começar"
+
+**Fluxo Alternativo (Email já registrado):**
+- 6a. Se email já existe → Exibe erro "Email já cadastrado"
+- 6b. Aluno clica em "Voltar ao Login"
+
+**Fluxo Alternativo (Google - Conta Existente):**
+- 2a. Aluno clica em "Continuar com Google"
+- 2b. Se email já está registrado → Redireciona para login
+
+**Fluxo Alternativo (Aluno Pula Vinculação):**
+- 8a. Aluno pode clicar em "Pular por enquanto" (fica como botão menor)
+- 8b. Mas essa será a tela padrão para alunos sem personal
+
+**Pós-condições:**
+- Conta criada com tipo "ALUNO"
+- Aluno segue diretamente para tela de código do personal
+- Sem dashboard até vincular-se a um personal
+
+---
+
+## 3. UC003: Fazer Login
+
+**Ator Principal:** Personal ou Aluno
+
+**Precondições:**
+- Usuário possui conta registrada
+- Usuário está deslogado
+
+**Fluxo Principal:**
+1. Usuário acessa tela de login
+2. Pode escolher entre:
+   - Preencher: Email e Senha
+   - Ou clicar em "Continuar com Google"
+3. Se Google: Sistema autentica via Google
+4. Clica em "Entrar"
+5. Sistema valida credenciais
+6. Sistema autentica o usuário
+7. Para Personal: Redireciona para dashboard de treinos
+8. Para Aluno sem personal: Redireciona para tela de código do personal
+9. Para Aluno com personal: Redireciona para treinos do personal
+
+**Fluxo Alternativo (Credenciais Inválidas):**
+- 5a. Email não encontrado ou senha incorreta → Exibe erro "Email ou senha inválidos"
+- 5b. Usuário tenta novamente
+
+**Pós-condições:**
+- Usuário autenticado
+- Sessão iniciada
+- Redirecionado para dashboard apropriado
+
+---
+
+## 4. UC004: Visualizar e Gerar Novo Código do Personal
+
+**Ator Principal:** Personal Trainer
+
+**Precondições:**
+- Personal está autenticado
+- Personal já tem conta criada (tem código gerado)
+
+**Fluxo Principal:**
+1. Personal acessa a seção "Meus Dados" ou "Configurações"
+2. Visualiza seu código atual (ex: ABC123XYZ)
+3. Pode copiar o código para compartilhar com alunos
+4. Pode clicar em "Gerar Novo Código" para criar um código adicional
+
+**Fluxo Alternativo (Gerar Novo Código):**
+- 4a. Personal clica em "Gerar Novo Código"
+- 4b. Sistema exibe aviso: "Um novo código será criado. Alunos vinculados com código antigo permanecerão vinculados. Apenas novos alunos usarão este novo código."
+- 4c. Personal confirma
+- 4d. Sistema gera novo código (ex: XYZ789DEF) sem desativar o anterior
+- 4e. Personal agora tem 2 códigos ativos:
+   - **Código Antigo (ABC123XYZ)**: Alunos já vinculados continuam vinculados, não aceita novos
+   - **Código Novo (XYZ789DEF)**: Apenas para novos alunos
+- 4f. Personal pode ver lista de alunos por código vinculado
+
+**Comportamento Importante:**
+- ⚠️ Alunos vinculados com código antigo **NÃO podem ser desvinculados pelo código**
+- ✅ Alunos continuam vinculados mesmo após novo código gerado
+- 🔐 Apenas alunos desvinculando-se manualmente ou personal removendo-os quebram a relação
+
+**Pós-condições:**
+- Personal pode visualizar seu código(s)
+- Código(s) pode ser compartilhado com alunos
+- Histórico de códigos mantido para auditoria
+
+---
+
+## 5. UC005: Vincular Aluno a Personal
+
+**Ator Principal:** Aluno
+
+**Precondições:**
+- Aluno está autenticado
+- Aluno conhece o código do personal
+- Personal com esse código existe no sistema
+- Aluno ainda não está vinculado a esse personal
+
+**Fluxo Principal:**
+1. Aluno acessa "Meus Personals" ou "Adicionar Personal"
+2. Clica em "Vincular Novo Personal"
+3. Preenche o campo com o código do personal (ex: ABC123XYZ)
+4. Clica em "Buscar" ou "Vincular"
+5. Sistema valida o código
+6. Sistema exibe confirmação com dados do personal (nome, especialidade)
+7. Aluno clica em "Confirmar Vinculação"
+8. Sistema cria a relação Personal-Aluno
+9. Aluno é redirecionado e vê os treinos desse personal
+
+**Fluxo Alternativo (Código Inválido):**
+- 5a. Código não existe → Exibe "Código de personal não encontrado"
+- 5b. Aluno tenta outro código
+
+**Fluxo Alternativo (Já Vinculado):**
+- 5a. Aluno já está vinculado → Exibe "Você já está vinculado a este personal"
+
+**Pós-condições:**
+- Aluno vinculado ao personal
+- Aluno pode visualizar treinos do personal
+- Personal vê o aluno em sua lista
+
+---
+
+## 6. UC006: Desagregar Aluno de Personal
+
+**Ator Principal:** Aluno ou Personal
+
+**Precondições:**
+- Aluno está autenticado (ou Personal)
+- Aluno está vinculado a um personal
+- Relação de vinculação existe
+
+**Fluxo Principal (Iniciado por Aluno):**
+1. Aluno acessa "Meus Personals"
+2. Encontra o personal na lista
+3. Clica em "Desvincular" ou no ícone de remover
+4. Sistema pede confirmação: "Deseja desvincular-se de [Nome do Personal]?"
+5. Aluno confirma
+6. Sistema remove a relação de vinculação
+7. Aluno não vê mais os treinos desse personal
+
+**Fluxo Alternativo (Iniciado por Personal):**
+1. Personal acessa "Meus Alunos"
+2. Encontra o aluno na lista
+3. Clica em "Remover Aluno"
+4. Sistema pede confirmação
+5. Personal confirma
+6. Sistema remove a relação de vinculação
+
+**Pós-condições:**
+- Vinculação removida
+- Aluno não tem mais acesso aos treinos
+- Histórico de execução é preservado (apenas não acessível)
+
+---
+
+## 7. UC007: Criar Treino
+
+**Ator Principal:** Personal Trainer
+
+**Precondições:**
+- Personal está autenticado
+- Personal tem pelo menos 1 aluno vinculado (opcional - pode criar mesmo sem alunos)
+
+**Fluxo Principal:**
+1. Personal acessa "Meus Treinos"
+2. Clica em "Criar Novo Treino"
+3. Preenche:
+   - **Nome:** "Treino Semana 1 - Upper Body"
+   - **Período:** Seleciona "SEMANA" ou "MÊS"
+   - **Descrição:** (opcional)
+4. Clica em "Próximo" ou "Adicionar Exercícios"
+5. Personal adiciona exercícios (mínimo 1):
+   - Nome do exercício
+   - Séries mínimas (ex: 3)
+   - Repetições mínimas (ex: 10)
+   - Notas/Dicas (ex: "Manter forma, não usar impulso")
+   - Ordem no treino
+6. Pode adicionar mais exercícios clicando em "Adicionar Exercício"
+7. Revisa todos os dados
+8. Clica em "Publicar Treino"
+9. Sistema valida e salva o treino
+10. Treino fica visível para todos os alunos vinculados
+
+**Fluxo Alternativo (Salvar como Rascunho):**
+- 8a. Personal clica em "Salvar como Rascunho"
+- 8b. Treino não é publicado ainda
+- 8c. Personal pode editar depois
+
+**Pós-condições:**
+- Treino criado e armazenado
+- Treino visível para alunos vinculados (se publicado)
+- Histórico de criação registrado
+
+---
+
+## 8. UC008: Editar Treino
+
+**Ator Principal:** Personal Trainer
+
+**Precondições:**
+- Personal está autenticado
+- Treino existe e pertence ao personal
+- Personal é o criador do treino
+
+**Fluxo Principal:**
+1. Personal acessa "Meus Treinos"
+2. Encontra o treino na lista
+3. Clica em "Editar" ou no ícone de edição
+4. Sistema abre o formulário com dados do treino
+5. Personal pode modificar:
+   - Nome
+   - Descrição
+   - Período
+   - Exercícios (adicionar, remover, modificar)
+6. Clica em "Salvar Alterações"
+7. Sistema valida e atualiza o treino
+8. Alunos vinculados veem a versão atualizada
+
+**Fluxo Alternativo (Remover Exercício):**
+- 5a. Personal clica em "X" no exercício
+- 5b. Sistema pede confirmação
+- 5c. Exercício é removido
+
+**Pós-condições:**
+- Treino atualizado
+- Alunos veem a nova versão
+- Histórico anterior é sobrescrito (ou preservado em auditoria)
+
+---
+
+## 9. UC009: Arquivar ou Desativar Treino
+
+**Ator Principal:** Personal Trainer
+
+**Precondições:**
+- Personal está autenticado
+- Treino existe e pertence ao personal
+- Treino está ativo
+
+**Fluxo Principal:**
+1. Personal acessa "Meus Treinos"
+2. Encontra o treino na lista
+3. Clica em "Mais Opções" ou menu
+4. Seleciona "Arquivar" ou "Desativar"
+5. Sistema pede confirmação: "Desativar este treino? Alunos não verão mais."
+6. Personal confirma
+7. Sistema muda o status para "INATIVO" ou "ARQUIVADO"
+8. Treino não aparece mais na lista de treinos ativos dos alunos
+
+**Pós-condições:**
+- Treino desativado
+- Alunos não veem o treino
+- Histórico de execução é preservado
+
+---
+
+## 10. UC010: Visualizar Treinos do Personal
+
+**Ator Principal:** Aluno
+
+**Precondições:**
+- Aluno está autenticado
+- Aluno está vinculado a pelo menos 1 personal
+- Personal tem treinos ativos
+
+**Fluxo Principal:**
+1. Aluno acessa o dashboard
+2. Vê a lista de personals vinculados
+3. Clica em um personal para ver os treinos
+4. Sistema exibe todos os treinos ativos desse personal:
+   - Nome, Período (Semana/Mês), Data de Atualização
+5. Aluno pode selecionar um treino para ver detalhes
+6. Sistema exibe:
+   - Nome do treino
+   - Lista de exercícios com séries/reps mínimas
+   - Notas do personal
+
+**Fluxo Alternativo (Sem Treinos):**
+- 4a. Se personal não tem treinos → Exibe mensagem "Nenhum treino disponível"
+
+**Pós-condições:**
+- Aluno visualiza treinos
+- Aluno pode iniciar a execução
+
+---
+
+## 11. UC011: Executar Treino
+
+**Ator Principal:** Aluno
+
+**Precondições:**
+- Aluno está autenticado
+- Aluno está vinculado a um personal
+- Treino está disponível
+- Aluno acessa o treino
+
+**Fluxo Principal:**
+1. Aluno visualiza treino e clica em "Iniciar Treino"
+2. Sistema abre modo de execução
+3. Para cada exercício na sequência:
+   - Exibe nome, séries mínimas, reps mínimas, notas
+   - Aluno preenche:
+     - Séries realizadas
+     - Repetições por série (ou total)
+     - Carga utilizada (peso/kg)
+     - Notas do aluno (opcional)
+   - Clica em "Concluído" para passar ao próximo exercício
+4. Após último exercício, Aluno clica em "Finalizar Treino"
+5. Sistema exibe resumo:
+   - Tempo total
+   - Exercícios completados
+   - Comparação com mínimos exigidos
+6. Aluno clica em "Confirmar e Salvar"
+7. Sistema armazena o registro de execução com timestamp
+
+**Fluxo Alternativo (Parar no Meio):**
+- 4a. Aluno clica em "Sair" ou volta
+- 4b. Sistema pergunta: "Descartar execução?"
+- 4c. Se confirma → Nada é salvo
+- 4d. Se volta → Continua de onde parou
+
+**Pós-condições:**
+- Execução registrada no histórico
+- Dados disponíveis para análise/progressão
+- Aluno pode ver no histórico depois
+
+---
+
+## 12. UC012: Visualizar Records de Exercícios
+
+**Ator Principal:** Aluno
+
+**Precondições:**
+- Aluno está autenticado
+- Aluno realizou pelo menos 1 treino
+
+**Fluxo Principal:**
+1. Aluno acessa "Meus Records" ou "Histórico de Records"
+2. Sistema exibe lista de exercícios com seu melhor record:
+   - Nome do exercício
+   - Melhor carga (em kg)
+   - Melhor quantidade de repetições
+   - Data do record
+   - Pessoal que prescreveu o exercício
+3. Para cada exercício, aluno vê:
+   - Ex: "Supino: 7 reps com 20kg - 15/12/2026"
+4. Aluno pode clicar em um record para ver:
+   - Histórico de todas as tentativas desse exercício (últimos 10 registros)
+   - Progressão da carga ao longo do tempo
+   - Próxima meta sugerida
+
+**Fluxo Alternativo (Sem Records):**
+- 2a. Se ainda não completou nenhum exercício → Exibe "Comece a treinar para registrar seus records"
+
+**Fluxo Alternativo (Filtrar por Personal):**
+- 2b. Aluno pode filtrar records por personal específico
+
+**Comportamento do Sistema:**
+- ⭐ Record = **maior carga × quantidade de reps**
+- 📊 Exemplo de cálculo: 5 reps com 25kg > 7 reps com 20kg (prioriza carga)
+- 🔄 Cada execução de treino atualiza records automaticamente se bater o anterior
+
+**Pós-condições:**
+- Records visualizados
+- Aluno motivado a bater seus próprios records
+- Foco em progressão clara e visível
+
+---
+
+## 13. UC013: Visualizar Alunos e Progresso (Personal)
+
+**Ator Principal:** Personal Trainer
+
+**Precondições:**
+- Personal está autenticado
+- Personal tem pelo menos 1 aluno vinculado
+
+**Fluxo Principal:**
+1. Personal acessa "Meus Alunos"
+2. Sistema exibe lista de alunos vinculados com:
+   - Nome
+   - Email
+   - Data de vinculação
+   - Último treino realizado
+   - Status (Ativo/Inativo)
+3. Personal clica em um aluno para ver progresso:
+   - Histórico de execuções
+   - Cargas por exercício (pode mostrar gráfico/tabela)
+   - Conformidade com séries/reps mínimas
+   - Notas do aluno
+4. Personal pode anotar observações sobre o aluno
+
+**Pós-condições:**
+- Personal visualiza lista e dados de alunos
+- Personal pode acompanhar aderência e progressão
+
+---
+
+## 14. UC014: Fazer Logout
+
+**Ator Principal:** Personal ou Aluno
+
+**Precondições:**
+- Usuário está autenticado
+
+**Fluxo Principal:**
+1. Usuário clica em "Sair" ou "Logout"
+2. Sistema pede confirmação (opcional)
+3. Sistema encerra a sessão
+4. Usuário é redirecionado para a página de login
+
+**Pós-condições:**
+- Sessão encerrada
+- Dados em cache limpos (se aplicável)
+- Usuário volta ao login
+
+---
+
+## 15. UC015: Recuperar Senha
+
+**Ator Principal:** Personal ou Aluno (esqueceu a senha)
+
+**Precondições:**
+- Usuário possui conta registrada
+- Usuário está deslogado
+- Email associado à conta existe
+
+**Fluxo Principal:**
+1. Usuário na tela de login clica em "Esqueci minha senha"
+2. Preenche seu email
+3. Clica em "Enviar Link de Recuperação"
+4. Sistema valida email
+5. Sistema envia email com link de recuperação
+6. Usuário clica no link no email
+7. Sistema abre página para resetar senha
+8. Usuário preenche nova senha (2x confirmação)
+9. Clica em "Redefinir Senha"
+10. Sistema valida e atualiza a senha
+11. Usuário é redirecionado para login com mensagem de sucesso
+
+**Fluxo Alternativo (Email não encontrado):**
+- 4a. Email não existe → Exibe "Email não registrado"
+
+**Fluxo Alternativo (Link Expirado):**
+- 6a. Link expirou → Exibe "Link inválido ou expirado"
+- 6b. Usuário volta e clica em "Esqueci minha senha" novamente
+
+**Pós-condições:**
+- Senha resetada
+- Usuário pode fazer login com nova senha
+
+---
+
+## Resumo de Atores
+
+| Ator | Descrição |
+|------|-----------|
+| **Personal Trainer** | Cria treinos, gerencia alunos, acompanha progresso |
+| **Aluno** | Vincula-se a personals, executa treinos, rastreia progresso |
+| **Sistema** | Valida dados, gerencia autenticação, armazena informações |
+
+---
+
+## Mapeamento de Funcionalidades por Papel
+
+### Personal Trainer
+- ✅ UC001: Registrar (com Google)
+- ✅ UC003: Login/Logout (com Google)
+- ✅ UC004: Visualizar/Gerar Novo Código (antigo não é desvinculado)
+- ✅ UC007: Criar Treino
+- ✅ UC008: Editar Treino
+- ✅ UC009: Arquivar Treino
+- ✅ UC013: Visualizar Alunos e Progresso
+- ✅ UC006: Remover Aluno
+- ✅ UC014: Logout
+- ✅ UC015: Recuperar Senha
+
+### Aluno
+- ✅ UC002: Registrar (com Google + Redirect para Código)
+- ✅ UC003: Login/Logout (com Google)
+- ✅ UC005: Vincular a Personal (Tela Principal para Alunos sem Personal)
+- ✅ UC006: Desagregar de Personal
+- ✅ UC010: Visualizar Treinos
+- ✅ UC011: Executar Treino
+- ✅ UC012: Visualizar Records de Exercícios
+- ✅ UC014: Logout
+- ✅ UC015: Recuperar Senha
+
+---
+
+**Versão:** 1.0  
+**Data:** 2026-12-18  
+**Status:** Inicial

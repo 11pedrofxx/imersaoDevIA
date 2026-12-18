@@ -1,0 +1,154 @@
+-- ============================================
+-- Academia Training App - Database Schema v1.0
+-- ============================================
+
+-- Criar banco de dados
+CREATE DATABASE IF NOT EXISTS academia_training
+  DEFAULT CHARACTER SET utf8mb4
+  DEFAULT COLLATE utf8mb4_unicode_ci;
+
+USE academia_training;
+
+-- ============ USERS ============
+CREATE TABLE users (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  email VARCHAR(255) NOT NULL UNIQUE,
+  password_hash VARCHAR(255) NOT NULL,
+  name VARCHAR(255) NOT NULL,
+  type ENUM('personal', 'student') NOT NULL,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  UNIQUE KEY uk_email (email),
+  KEY idx_type (type),
+  KEY idx_created_at (created_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ============ PERSONALS ============
+CREATE TABLE personals (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  user_id INT NOT NULL UNIQUE,
+  code VARCHAR(50) NOT NULL UNIQUE,
+  specialty VARCHAR(255),
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  CONSTRAINT fk_personals_user FOREIGN KEY (user_id)
+    REFERENCES users(id) ON DELETE CASCADE ON UPDATE CASCADE,
+  UNIQUE KEY uk_code (code),
+  KEY idx_created_at (created_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ============ STUDENTS ============
+CREATE TABLE students (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  user_id INT NOT NULL UNIQUE,
+  height DECIMAL(5, 2),
+  weight DECIMAL(6, 2),
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  CONSTRAINT fk_students_user FOREIGN KEY (user_id)
+    REFERENCES users(id) ON DELETE CASCADE ON UPDATE CASCADE,
+  KEY idx_created_at (created_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ============ PERSONAL_STUDENT ============
+CREATE TABLE personal_student (
+  personal_id INT NOT NULL,
+  student_id INT NOT NULL,
+  code_used VARCHAR(50) NOT NULL,
+  linked_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (personal_id, student_id),
+  CONSTRAINT fk_ps_personal FOREIGN KEY (personal_id)
+    REFERENCES personals(id) ON DELETE CASCADE ON UPDATE CASCADE,
+  CONSTRAINT fk_ps_student FOREIGN KEY (student_id)
+    REFERENCES students(id) ON DELETE CASCADE ON UPDATE CASCADE,
+  KEY idx_code_used (code_used),
+  KEY idx_linked_at (linked_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ============ WORKOUTS ============
+CREATE TABLE workouts (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  personal_id INT NOT NULL,
+  name VARCHAR(255) NOT NULL,
+  period ENUM('week', 'month') NOT NULL,
+  description TEXT,
+  status ENUM('active', 'inactive', 'archived') NOT NULL DEFAULT 'active',
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  CONSTRAINT fk_workouts_personal FOREIGN KEY (personal_id)
+    REFERENCES personals(id) ON DELETE CASCADE ON UPDATE CASCADE,
+  KEY idx_personal_id (personal_id),
+  KEY idx_status (status),
+  KEY idx_created_at (created_at),
+  KEY idx_personal_status (personal_id, status)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ============ EXERCISES ============
+CREATE TABLE exercises (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  workout_id INT NOT NULL,
+  name VARCHAR(255) NOT NULL,
+  min_series INT NOT NULL,
+  min_reps INT NOT NULL,
+  notes TEXT,
+  `order` INT NOT NULL,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT fk_exercises_workout FOREIGN KEY (workout_id)
+    REFERENCES workouts(id) ON DELETE CASCADE ON UPDATE CASCADE,
+  KEY idx_workout_id (workout_id),
+  KEY idx_order (`order`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ============ WORKOUT_EXECUTIONS ============
+CREATE TABLE workout_executions (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  student_id INT NOT NULL,
+  workout_id INT NOT NULL,
+  executed_at TIMESTAMP NOT NULL,
+  duration INT,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT fk_we_student FOREIGN KEY (student_id)
+    REFERENCES students(id) ON DELETE CASCADE ON UPDATE CASCADE,
+  CONSTRAINT fk_we_workout FOREIGN KEY (workout_id)
+    REFERENCES workouts(id) ON DELETE CASCADE ON UPDATE CASCADE,
+  KEY idx_student_id (student_id),
+  KEY idx_executed_at (executed_at),
+  KEY idx_created_at (created_at),
+  KEY idx_student_executed (student_id, executed_at DESC)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ============ EXERCISE_RECORDS ============
+CREATE TABLE exercise_records (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  execution_id INT NOT NULL,
+  exercise_id INT NOT NULL,
+  series_done INT NOT NULL,
+  reps_done INT NOT NULL,
+  load DECIMAL(8, 2),
+  notes TEXT,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT fk_er_execution FOREIGN KEY (execution_id)
+    REFERENCES workout_executions(id) ON DELETE CASCADE ON UPDATE CASCADE,
+  CONSTRAINT fk_er_exercise FOREIGN KEY (exercise_id)
+    REFERENCES exercises(id) ON DELETE CASCADE ON UPDATE CASCADE,
+  KEY idx_execution_id (execution_id),
+  KEY idx_exercise_id (exercise_id),
+  KEY idx_created_at (created_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ============ EXERCISE_BEST_RECORDS ============
+CREATE TABLE exercise_best_records (
+  student_id INT NOT NULL,
+  exercise_id INT NOT NULL,
+  best_reps INT NOT NULL,
+  best_load DECIMAL(8, 2) NOT NULL,
+  record_date TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (student_id, exercise_id),
+  CONSTRAINT fk_ebr_student FOREIGN KEY (student_id)
+    REFERENCES students(id) ON DELETE CASCADE ON UPDATE CASCADE,
+  CONSTRAINT fk_ebr_exercise FOREIGN KEY (exercise_id)
+    REFERENCES exercises(id) ON DELETE CASCADE ON UPDATE CASCADE,
+  KEY idx_record_date (record_date)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ============ Fim do Schema ============
