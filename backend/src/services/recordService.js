@@ -71,4 +71,7 @@ class RecordService {
   }
 }
 
+// Exposta para testes da regra de record
+RecordService.isBetter = isBetter;
+
 module.exports = RecordService;

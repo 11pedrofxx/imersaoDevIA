@@ -2,7 +2,7 @@
 
 Aplicação completa para gerenciamento de treinos em academia, conectando Personal Trainers e Alunos.
 
-**Status:** Em desenvolvimento (FASE 0 - Setup Inicial)
+**Status:** MVP funcional (Fase 1 implementada e em QA). O deploy em produção está preparado (`deploy/`), mas ainda não foi feito.
 
 ---
 
@@ -117,6 +117,26 @@ npm run build
 
 ---
 
+## 🧪 Testes
+
+Os testes do backend usam o executor nativo do Node (`node --test`), sem dependências extras.
+
+```bash
+cd backend
+
+npm run test:unit          # validadores, regra de record, catálogo, limitador, JWT (não precisa de banco)
+npm run test:integration   # API completa com MySQL: auth, autorização, treinos, vínculo, execução, perfil, catálogo, segurança
+npm test                   # os dois
+```
+
+Os testes de integração sobem a API no próprio processo e **criam usuários novos a cada execução**.
+Aponte `DATABASE_*` (ou o `backend/.env`) para um banco de **teste**, nunca para o de produção.
+Para criar um banco de teste do zero: `docker compose up -d db` (usa o `database/schema.sql`).
+
+O CI (`.github/workflows/ci.yml`) roda lint, build, os testes do backend, um teste de fumaça (`deploy/smoke.js`) e o build das imagens de produção.
+
+---
+
 ## 📂 Estrutura do Projeto
 
 ```
@@ -132,7 +152,9 @@ imersaoDevIA/
 │   │   ├── utils/              # Funções auxiliares
 │   │   ├── config/             # Configurações
 │   │   └── database/           # Conexão DB
+│   ├── tests/                 # unit/ (sem banco) e integration/ (API + MySQL)
 │   ├── Dockerfile
+│   ├── Dockerfile.prod
 │   ├── package.json
 │   └── .env.example
 │
@@ -146,12 +168,16 @@ imersaoDevIA/
 │   │   ├── styles/            # CSS global
 │   │   └── utils/             # Funções auxiliares
 │   ├── Dockerfile
+│   ├── Dockerfile.prod
 │   ├── nginx.conf
 │   ├── package.json
 │   └── .env.example
 │
 ├── database/
-│   └── schema.sql             # Script de criação do DB
+│   ├── schema.sql             # Script de criação do DB (instalações novas)
+│   └── migrations/            # Alterações para bancos já existentes (aplicar uma vez, em ordem)
+│
+├── deploy/                    # Produção: Caddyfile (HTTPS), backup do MySQL, teste de fumaça e guia
 │
 ├── specs/
 │   ├── useCases.md           # Casos de uso
@@ -159,7 +185,9 @@ imersaoDevIA/
 │   ├── architecture.md       # Arquitetura técnica
 │   └── data-modeling.md      # Modelagem de dados
 │
-├── docker-compose.yml        # Orquestração de containers
+├── docker-compose.yml        # Orquestração de containers (desenvolvimento)
+├── docker-compose.prod.yml   # Produção: Caddy + frontend + backend + MySQL + backup
+├── .github/workflows/ci.yml  # CI
 ├── roadmap.md                # Plano de implementação
 └── README.md                 # Este arquivo
 ```
@@ -175,6 +203,7 @@ Consulte os arquivos em `specs/`:
 - **[Arquitetura](./specs/architecture.md)** - Stack técnico, estrutura
 - **[Modelagem de Dados](./specs/data-modeling.md)** - Schema, índices, queries
 - **[RoadMap](./roadmap.md)** - Plano de implementação fase por fase
+- **[Deploy em produção](./deploy/README.md)** - Docker, HTTPS, backup e teste de fumaça
 
 ---
 
@@ -219,27 +248,16 @@ phpmyadmin:
 - ✅ Senhas com bcrypt
 - ✅ JWT para autenticação
 - ✅ CORS configurado
-- ✅ Helmet para headers seguros
-- ✅ Validação server-side
+- ✅ Helmet para headers seguros (API) e CSP no frontend (nginx)
+- ✅ Validação server-side (Joi) e consultas SQL parametrizadas
+- ✅ Isolamento por dono: cada usuário só acessa os próprios dados (respostas 404)
+- ✅ Limite de tentativas no login e no cadastro (ligado por padrão em produção; veja `deploy/README.md`)
+- ✅ Segredos JWT obrigatórios em produção
 - ✅ Variáveis sensíveis em .env
 
+**Limitações conhecidas:** o logout encerra a sessão só no cliente (os tokens não são revogados no servidor e o access token vale até expirar, 1h); não há recuperação de senha por e-mail; o token fica no `localStorage`.
+
 **Importante:** Altere as variáveis sensíveis antes de fazer deploy em produção!
-
----
-
-## 🧪 Testes
-
-### Backend
-```bash
-cd backend
-npm test
-```
-
-### Frontend
-```bash
-cd frontend
-npm test
-```
 
 ---
 

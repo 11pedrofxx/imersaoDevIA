@@ -32,6 +32,10 @@ export function WorkoutRow({ workout, onEdit, onArchiveToggle, onDelete }) {
         <div className="wtable__text">
           <p className="row-title">{workout.name}</p>
           {workout.description && <p className="row-sub">{workout.description}</p>}
+          <p className="row-meta">
+            {PERIOD_LABELS[workout.period]} · {workout.exercise_count} {workout.exercise_count === 1 ? 'exercício' : 'exercícios'} ·{' '}
+            {formatDate(workout.updated_at)}
+          </p>
         </div>
       </div>
 

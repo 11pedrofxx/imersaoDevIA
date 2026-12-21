@@ -45,7 +45,7 @@ jobs:
       - run: npm run build
 
   smoke:
-    name: Teste de fumaça (API + MySQL)
+    name: Testes e fumaça (API + MySQL)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -93,6 +93,19 @@ jobs:
 
       - name: Teste de fumaça
         run: node deploy/smoke.js http://localhost:5000
+
+      - name: Testes automáticos do backend (unitários + integração)
+        working-directory: backend
+        env:
+          NODE_ENV: test
+          DATABASE_HOST: 127.0.0.1
+          DATABASE_PORT: 3306
+          DATABASE_NAME: academia_training
+          DATABASE_USER: app_user
+          DATABASE_PASSWORD: app_password
+          JWT_SECRET: ci-jwt-secret
+          JWT_REFRESH_SECRET: ci-jwt-refresh-secret
+        run: npm test
 
       - name: Log da API (em caso de falha)
         if: failure()

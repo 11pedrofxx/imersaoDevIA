@@ -52,6 +52,13 @@ class NotFoundError extends AppError {
 /**
  * Erro de Conflito (409)
  */
+class TooManyRequestsError extends AppError {
+  constructor(message = 'Muitas requisições. Tente novamente mais tarde.') {
+    super(message, 429);
+    this.name = 'TooManyRequestsError';
+  }
+}
+
 class ConflictError extends AppError {
   constructor(message) {
     super(message, 409);
@@ -76,5 +83,6 @@ module.exports = {
   AuthorizationError,
   NotFoundError,
   ConflictError,
+  TooManyRequestsError,
   InternalError,
 };

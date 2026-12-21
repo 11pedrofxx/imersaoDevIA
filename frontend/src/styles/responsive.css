@@ -1,0 +1,163 @@
+/* Ajustes de responsividade. Importado por último (main.jsx) para vencer as regras base. */
+
+/* ---------- Geral ---------- */
+
+.icon-button {
+  flex-shrink: 0;
+}
+
+.link--button {
+  padding: 0;
+  background: none;
+  border: 0;
+  font: inherit;
+  cursor: pointer;
+}
+
+/* Resumo da linha do treino: só aparece onde as colunas da tabela somem */
+.row-meta {
+  display: none;
+  margin-top: 2px;
+  font-size: 12px;
+  color: var(--color-text-secondary);
+}
+
+/* ---------- Toque: alvos maiores em telas sensíveis ao toque ---------- */
+
+@media (pointer: coarse) {
+  .plus-tile {
+    width: 40px;
+    height: 40px;
+  }
+
+  .link {
+    display: inline-block;
+    padding: 8px 4px;
+  }
+
+  .icon-button--small {
+    width: 36px;
+    height: 32px;
+  }
+
+  .icon-button {
+    min-width: 36px;
+    min-height: 36px;
+  }
+
+  .chip {
+    padding: 10px 16px;
+  }
+
+  .button--sm {
+    min-height: 36px;
+  }
+}
+
+/* ---------- Personal em telas até 900px ---------- */
+
+@media (max-width: 900px) {
+  /* O avatar já aparece no cartão do usuário da barra superior */
+  .avatar--topbar {
+    display: none;
+  }
+}
+
+/* ---------- Personal no celular (até 640px) ---------- */
+
+@media (max-width: 640px) {
+  /* Marca e usuário na primeira linha; navegação em uma linha rolável logo abaixo */
+  .shell .shell__sidebar {
+    flex-wrap: wrap;
+    gap: 4px 8px;
+  }
+
+  .shell .brand-row {
+    flex: 1 1 auto;
+  }
+
+  .shell .user-card {
+    order: 2;
+    margin-left: auto;
+  }
+
+  .shell .shell__nav {
+    order: 3;
+    flex: 1 0 100%;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .shell .shell__nav::-webkit-scrollbar {
+    display: none;
+  }
+
+  .shell .nav-item {
+    flex: 0 0 auto;
+  }
+
+  .topbar__actions {
+    width: 100%;
+  }
+
+  .topbar__actions .search {
+    flex: 1 1 100%;
+  }
+
+  /* Tabela de treinos: uma coluna com o resumo embaixo do nome */
+  .wtable__inner {
+    min-width: 0;
+  }
+
+  .wtable__head {
+    display: none;
+  }
+
+  .wtable__row {
+    grid-template-columns: minmax(0, 1fr) 40px;
+    gap: 8px;
+    padding-left: 14px;
+    padding-right: 8px;
+  }
+
+  .wtable__row > :nth-child(2),
+  .wtable__row > :nth-child(3),
+  .wtable__row > :nth-child(4),
+  .wtable__row > :nth-child(5) {
+    display: none;
+  }
+
+  .row-meta {
+    display: block;
+  }
+
+  .row-title {
+    white-space: normal;
+  }
+}
+
+/* ---------- Cartões de exercício do editor em telas estreitas ---------- */
+
+@media (max-width: 600px) {
+  .ex-card:not(.ex-card--editing) {
+    flex-wrap: wrap;
+    row-gap: 10px;
+  }
+
+  /* Número + conteúdo na primeira linha; tag e botões na segunda */
+  .ex-card:not(.ex-card--editing) .ex-card__info {
+    flex: 0 0 calc(100% - 41px);
+  }
+
+  .ex-card:not(.ex-card--editing) .tag {
+    margin-left: 40px;
+    margin-right: auto;
+  }
+
+  .ex-card .move-buttons {
+    flex-direction: row;
+    gap: 4px;
+    margin-left: auto;
+  }
+}

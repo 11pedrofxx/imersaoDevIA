@@ -4,6 +4,12 @@ const helmet = require('helmet');
 
 const app = express();
 
+// Atrás de proxy reverso (Caddy) o IP real do cliente vem em X-Forwarded-For;
+// o limitador de tentativas depende disso
+if (process.env.NODE_ENV === 'production') {
+  app.set('trust proxy', Number(process.env.TRUST_PROXY_HOPS) || 1);
+}
+
 // Middleware de segurança
 app.use(helmet());
 

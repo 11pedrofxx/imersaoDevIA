@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import toast from 'react-hot-toast';
 import { useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
 import { useForm } from '../hooks/useForm';
@@ -92,9 +93,14 @@ export default function LoginPage() {
                 </Link>
               </p>
               <p>
-                <Link to="/forgot-password" className="link">
+                {/* A recuperação de senha por e-mail ainda não existe: avisa em vez de levar a uma página quebrada */}
+                <button
+                  type="button"
+                  className="link link--button"
+                  onClick={() => toast('Recuperação de senha ainda não está disponível.', { icon: 'ℹ️' })}
+                >
                   Esqueceu sua senha?
-                </Link>
+                </button>
               </p>
             </div>
           </CardFooter>

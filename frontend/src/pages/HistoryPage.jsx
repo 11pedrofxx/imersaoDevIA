@@ -35,7 +35,7 @@ export default function HistoryPage() {
           <Link to="/records" className="ss-back" aria-label="Voltar para records">
             <Icon name="chevron-left" size={20} />
           </Link>
-          <p className="ss-detail__title">Histórico</p>
+          <h1 className="ss-detail__title">Histórico</h1>
           <span className="ss-back__spacer" aria-hidden="true" />
         </header>
 

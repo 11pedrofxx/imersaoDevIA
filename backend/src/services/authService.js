@@ -177,12 +177,15 @@ class AuthService {
         throw new NotFoundError('Usuário não encontrado');
       }
 
-      // Gerar novo access token
-      const newAccessToken = generateAccessToken(payload);
+      // O payload do refresh token traz iat/exp; reaproveitá-lo como está faz o jwt.sign falhar
+      // (já tem "exp" e o expiresIn também). Só as informações do usuário entram nos novos tokens.
+      const claims = { ...payload };
+      delete claims.iat;
+      delete claims.exp;
 
       return {
-        accessToken: newAccessToken,
-        refreshToken, // Pode gerar novo se quiser, aqui estamos reutilizando
+        accessToken: generateAccessToken(claims),
+        refreshToken: generateRefreshToken(claims), // rotaciona: renova a janela de 7 dias
       };
     } catch (err) {
       throw new AuthenticationError('Refresh token inválido');

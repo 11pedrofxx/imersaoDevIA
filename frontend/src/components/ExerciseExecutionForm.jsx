@@ -41,7 +41,7 @@ export function ExerciseExecutionForm({ exercise, sets, bestRecord, onChange, on
 
   return (
     <>
-      <p className="exec-exercise__name">{exercise.name}</p>
+      <h1 className="exec-exercise__name">{exercise.name}</h1>
 
       <div className="exec-tags">
         {recordLabel && <span className="exec-tag exec-tag--gold">{recordLabel}</span>}

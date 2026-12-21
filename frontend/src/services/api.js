@@ -24,6 +24,35 @@ api.interceptors.request.use(
   }
 );
 
+// Renovação do token: várias chamadas que recebem 401 ao mesmo tempo compartilham UMA renovação
+let refreshInFlight = null;
+
+function refreshTokens() {
+  if (!refreshInFlight) {
+    const refreshToken = localStorage.getItem('refreshToken');
+
+    if (!refreshToken) {
+      return Promise.reject(new Error('Sem refresh token'));
+    }
+
+    refreshInFlight = axios
+      .post(`${API_URL}/auth/refresh`, { refreshToken })
+      .then((response) => {
+        const { accessToken, refreshToken: newRefreshToken } = response.data.data;
+
+        localStorage.setItem('accessToken', accessToken);
+        localStorage.setItem('refreshToken', newRefreshToken);
+
+        return accessToken;
+      })
+      .finally(() => {
+        refreshInFlight = null;
+      });
+  }
+
+  return refreshInFlight;
+}
+
 // Interceptor para renovar token se expirado
 api.interceptors.response.use(
   (response) => {
@@ -33,26 +62,11 @@ api.interceptors.response.use(
     const originalRequest = error.config;
 
     // Se erro 401 (token expirado) e não tentamos refresh ainda
-    if (error.response?.status === 401 && !originalRequest._retry) {
+    if (error.response?.status === 401 && originalRequest && !originalRequest._retry) {
       originalRequest._retry = true;
 
       try {
-        const refreshToken = localStorage.getItem('refreshToken');
-
-        if (!refreshToken) {
-          throw new Error('Sem refresh token');
-        }
-
-        // Tentar renovar token
-        const response = await axios.post(`${API_URL}/auth/refresh`, {
-          refreshToken,
-        });
-
-        const { accessToken, refreshToken: newRefreshToken } = response.data.data;
-
-        // Salvar novos tokens
-        localStorage.setItem('accessToken', accessToken);
-        localStorage.setItem('refreshToken', newRefreshToken);
+        const accessToken = await refreshTokens();
 
         // Tentar requisição original novamente
         originalRequest.headers.Authorization = `Bearer ${accessToken}`;
@@ -61,6 +75,7 @@ api.interceptors.response.use(
         // Se refresh falhar, fazer logout
         localStorage.removeItem('accessToken');
         localStorage.removeItem('refreshToken');
+        localStorage.removeItem('user');
         window.location.href = '/login';
         return Promise.reject(err);
       }

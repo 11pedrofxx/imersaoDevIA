@@ -1,26 +1,28 @@
 const express = require('express');
 const AuthController = require('../controllers/authController');
 const { verifyToken } = require('../middleware/authMiddleware');
+const { createAuthLimiters } = require('../middleware/rateLimiter');
 
 const router = express.Router();
+const limiters = createAuthLimiters();
 
 /**
  * POST /api/auth/register/personal
  * Registrar novo Personal Trainer
  */
-router.post('/register/personal', AuthController.registerPersonal);
+router.post('/register/personal', limiters.register, AuthController.registerPersonal);
 
 /**
  * POST /api/auth/register/student
  * Registrar novo Aluno
  */
-router.post('/register/student', AuthController.registerStudent);
+router.post('/register/student', limiters.register, AuthController.registerStudent);
 
 /**
  * POST /api/auth/login
  * Login de usuário
  */
-router.post('/login', AuthController.login);
+router.post('/login', limiters.loginByIp, limiters.loginByEmail, AuthController.login);
 
 /**
  * POST /api/auth/refresh

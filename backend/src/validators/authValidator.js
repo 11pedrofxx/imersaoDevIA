@@ -1,4 +1,5 @@
 const Joi = require('joi');
+const { validate: sharedValidate } = require('./validate');
 
 /**
  * Schema para Registro de Personal
@@ -166,14 +167,7 @@ const resetPasswordSchema = Joi.object({
  * @returns {object} Dados validados
  */
 function validate(data, schema) {
-  const { error, value } = schema.validate(data, { abortEarly: false });
-
-  if (error) {
-    const messages = error.details.map(d => d.message).join(', ');
-    throw new Error(messages);
-  }
-
-  return value;
+  return sharedValidate(data, schema);
 }
 
 module.exports = {

@@ -1,35 +1,53 @@
 const { AppError } = require('../utils/errors');
 
 /**
+ * Erros do body-parser (JSON malformado, corpo grande demais) são erros do cliente, não 500.
+ * @returns {{status: number, error: string}|null}
+ */
+function clientBodyError(err) {
+  if (err.type === 'entity.parse.failed') {
+    return { status: 400, error: 'JSON inválido na requisição' };
+  }
+
+  if (err.type === 'entity.too.large') {
+    return { status: 413, error: 'Corpo da requisição muito grande' };
+  }
+
+  return null;
+}
+
+/**
  * Middleware global de tratamento de erros
  * Deve ser o último middleware a ser registrado
  */
+// eslint-disable-next-line no-unused-vars
 function errorHandler(err, req, res, next) {
-  // Log do erro
-  console.error('❌ Erro:', err);
+  const isDev = process.env.NODE_ENV === 'development';
 
   // Se for erro da aplicação, usar statusCode fornecido
   if (err instanceof AppError) {
+    if (err.statusCode >= 500) console.error('❌ Erro:', err);
+
     return res.status(err.statusCode).json({
       error: err.message,
       status: err.statusCode,
-      ...(process.env.NODE_ENV === 'development' && { stack: err.stack }),
+      ...(isDev && { stack: err.stack }),
     });
   }
 
-  // Se for erro de validação do Joi ou similar
-  if (err.message && (err.message.includes('deve') || err.message.includes('invalid'))) {
-    return res.status(400).json({
-      error: err.message,
-      status: 400,
-    });
+  const bodyError = clientBodyError(err);
+
+  if (bodyError) {
+    return res.status(bodyError.status).json({ error: bodyError.error, status: bodyError.status });
   }
 
-  // Erro genérico/desconhecido
+  // Erro genérico/desconhecido: nunca expõe detalhes fora de desenvolvimento
+  console.error('❌ Erro:', err);
+
   res.status(500).json({
     error: 'Erro interno do servidor',
     status: 500,
-    ...(process.env.NODE_ENV === 'development' && {
+    ...(isDev && {
       message: err.message,
       stack: err.stack,
     }),

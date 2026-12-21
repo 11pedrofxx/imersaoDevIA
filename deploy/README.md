@@ -30,6 +30,13 @@ docker compose --env-file .env.prod -f docker-compose.prod.yml ps
 docker compose --env-file .env.prod -f docker-compose.prod.yml logs -f backend
 ```
 
+## Limite de tentativas (força bruta)
+Em produção o backend limita o login a 10 tentativas por IP + e-mail e 100 por IP a cada 15 minutos, e o cadastro a 20 por IP por hora (resposta `429` com `Retry-After`).
+Atrás do Caddy o IP real vem de `X-Forwarded-For` (o backend confia em 1 proxy; ajuste com `TRUST_PROXY_HOPS`).
+Para mudar: `LOGIN_RATE_LIMIT_MAX`, `LOGIN_IP_RATE_LIMIT_MAX`, `REGISTER_RATE_LIMIT_MAX` e `AUTH_RATE_LIMIT_WINDOW_MS`
+(valor `0` desliga). Fora de produção os limites ficam desligados por padrão.
+Os contadores ficam na memória de um processo, o que vale enquanto houver uma única instância do backend.
+
 ## Teste de fumaça
 Percorre registro, login, treino, vínculo e execução. Cria usuários `smoke-*@example.com`:
 ```bash

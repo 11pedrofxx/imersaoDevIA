@@ -11,7 +11,7 @@ export function Card({ children, className = '' }) {
 export function CardHeader({ title, subtitle, children }) {
   return (
     <div className="card-header">
-      {title && <h2 className="card-title">{title}</h2>}
+      {title && <h1 className="card-title">{title}</h1>}
       {subtitle && <p className="card-subtitle">{subtitle}</p>}
       {children}
     </div>
