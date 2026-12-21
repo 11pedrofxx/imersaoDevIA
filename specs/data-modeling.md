@@ -580,6 +580,43 @@ CREATE TABLE password_reset_tokens (
 ```
 
 - Token utilizável: `used_at IS NULL AND expires_at > UTC_TIMESTAMP()`. Pedido novo e senha redefinida invalidam os tokens abertos do usuário.
+- Convite de aluno importado (UC018) usa a mesma tabela, com validade de 7 dias.
+
+### 3.6.3 Tabelas: `student_notes` e `student_history`
+
+**`student_notes`** — anotações privadas do personal sobre um aluno (UC018). O aluno nunca as vê e cada personal só acessa as próprias.
+
+```sql
+CREATE TABLE student_notes (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  personal_id INT NOT NULL,
+  student_id INT NOT NULL,
+  body VARCHAR(2000) NOT NULL,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  CONSTRAINT fk_notes_personal FOREIGN KEY (personal_id) REFERENCES personals(id) ON DELETE CASCADE,
+  CONSTRAINT fk_notes_student FOREIGN KEY (student_id) REFERENCES students(id) ON DELETE CASCADE,
+  KEY idx_notes_personal_student (personal_id, student_id, created_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+```
+
+**`student_history`** — histórico de modificações do aluno na visão do personal.
+
+```sql
+CREATE TABLE student_history (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  personal_id INT NOT NULL,
+  student_id INT NOT NULL,
+  type VARCHAR(40) NOT NULL,   -- linked, imported, removed_by_personal, unlinked_by_student, note_added, note_edited, note_removed
+  detail VARCHAR(255) NULL,    -- trecho (80 caracteres) da anotação, quando é o caso
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT fk_history_personal FOREIGN KEY (personal_id) REFERENCES personals(id) ON DELETE CASCADE,
+  CONSTRAINT fk_history_student FOREIGN KEY (student_id) REFERENCES students(id) ON DELETE CASCADE,
+  KEY idx_history_personal_student (personal_id, student_id, created_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+```
+
+- O histórico não é apagado quando o vínculo acaba: se o aluno voltar, o personal vê o que aconteceu antes.
 
 ---
 

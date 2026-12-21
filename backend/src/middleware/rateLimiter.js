@@ -98,4 +98,17 @@ function createAuthLimiters() {
   };
 }
 
-module.exports = { createRateLimiter, createAuthLimiters };
+/**
+ * Limitador da importação de alunos (envia e-mails de convite): por personal, 1 hora.
+ * Variável: IMPORT_RATE_LIMIT_MAX (padrão 10 em produção; desligado fora dela).
+ */
+function createImportLimiter() {
+  return createRateLimiter({
+    max: envInt('IMPORT_RATE_LIMIT_MAX', isProduction() ? 10 : 0),
+    windowMs: 60 * MINUTE,
+    keyFn: (req) => `import|${req.user?.userId ?? req.ip}`,
+    message: 'Muitas importações em pouco tempo. Tente novamente mais tarde.',
+  });
+}
+
+module.exports = { createRateLimiter, createAuthLimiters, createImportLimiter };

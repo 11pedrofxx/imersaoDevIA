@@ -88,4 +88,23 @@ function newWorkout(student, personalName, workoutName, link, reactivated = fals
   };
 }
 
-module.exports = { escapeHtml, welcome, passwordReset, newWorkout };
+function studentInvite(student, personalName, link, days) {
+  const name = firstName(student.name);
+
+  return {
+    subject: `${personalName} convidou você para o Academia Training`,
+    text: `Olá, ${name}!\n\n${personalName} criou seu acesso ao Academia Training. Crie sua senha pelo link abaixo (vale por ${days} dias e só pode ser usado uma vez):\n\n${link}\n\nSe você não conhece essa pessoa, ignore este e-mail.\n\nAcademia Training`,
+    html: layout({
+      heading: 'Seu acesso está pronto',
+      paragraphs: [
+        `Olá, ${name}! ${personalName} criou seu acesso ao Academia Training.`,
+        `Crie sua senha pelo botão abaixo. O link vale por ${days} dias e só pode ser usado uma vez.`,
+      ],
+      buttonLabel: 'Criar minha senha',
+      buttonUrl: link,
+      footer: 'Se você não conhece essa pessoa, ignore este e-mail.',
+    }),
+  };
+}
+
+module.exports = { escapeHtml, welcome, passwordReset, newWorkout, studentInvite };

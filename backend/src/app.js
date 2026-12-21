@@ -54,7 +54,11 @@ const userRoutes = require('./routes/users');
 app.use('/api/users', userRoutes);
 
 const reportRoutes = require('./routes/reports');
+const studentManagementRoutes = require('./routes/studentManagement');
 app.use('/api/reports', reportRoutes);
+
+// Gestão de alunos do personal: importação CSV, anotações e histórico
+app.use('/api/personal/students', studentManagementRoutes);
 
 const notificationRoutes = require('./routes/notifications');
 app.use('/api/notifications', notificationRoutes);

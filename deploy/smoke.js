@@ -141,6 +141,20 @@ async function main() {
   r = await call('GET', '/api/reports/personal/overview', studentToken);
   check('aluno não acessa relatório do personal', r.status === 401 || r.status === 403, `${r.status}`);
 
+  r = await call('GET', '/api/personals/my-students', personalToken);
+  const smokeStudentId = r.body.data?.[0]?.student_id;
+  r = await call('POST', `/api/personal/students/${smokeStudentId}/notes`, personalToken, { body: 'Anotação do teste de fumaça' });
+  check('personal cria anotação sobre o aluno', r.status === 201, `${r.status}`);
+
+  r = await call('GET', `/api/personal/students/${smokeStudentId}/history`, personalToken);
+  check('histórico do aluno registra vínculo e anotação', r.status === 200 && r.body.data?.some((h) => h.type === 'linked') && r.body.data.some((h) => h.type === 'note_added'), `${r.status}`);
+
+  r = await call('POST', '/api/personal/students/import', personalToken, { csv: `nome,email\nSmoke Import,smoke-import-${stamp}@example.com`, dry_run: true });
+  check('importação CSV (conferência) classifica o aluno como novo', r.status === 200 && r.body.data?.summary?.new === 1, `${r.status}`);
+
+  r = await call('GET', `/api/personal/students/${smokeStudentId}/notes`, studentToken);
+  check('aluno não acessa anotações do personal', r.status === 401 || r.status === 403, `${r.status}`);
+
   r = await call('POST', '/api/auth/forgot-password', null, { email: `smoke-inexistente-${stamp}@example.com` });
   check('recuperação de senha responde sem revelar se a conta existe', r.status === 200, `${r.status}`);
 

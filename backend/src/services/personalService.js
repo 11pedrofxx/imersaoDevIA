@@ -1,6 +1,7 @@
 const Personal = require('../models/Personal');
 const PersonalCode = require('../models/PersonalCode');
 const PersonalStudent = require('../models/PersonalStudent');
+const StudentHistory = require('../models/StudentHistory');
 const NotificationEvents = require('./notificationEvents');
 const User = require('../models/User');
 const CodeService = require('./codeService');
@@ -62,6 +63,7 @@ class PersonalService {
     }
 
     const link = await PersonalStudent.create(personal.id, studentId, code);
+    await StudentHistory.add(personal.id, studentId, 'linked', 'Entrou pelo código do personal');
     await NotificationEvents.studentLinked(studentId, personal.id);
 
     return link;
@@ -76,6 +78,8 @@ class PersonalService {
     if (!removed) {
       throw new NotFoundError('Vínculo não encontrado');
     }
+
+    await StudentHistory.add(personalId, studentId, 'unlinked_by_student', 'O aluno se desvinculou');
   }
 
   /**
@@ -94,6 +98,8 @@ class PersonalService {
     if (!removed) {
       throw new NotFoundError('Aluno não encontrado entre seus alunos');
     }
+
+    await StudentHistory.add(personalId, studentId, 'removed_by_personal', 'Removido pelo personal');
   }
 
   static async getPersonalOrFail(personalId) {

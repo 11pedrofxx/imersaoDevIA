@@ -22,6 +22,8 @@ import ResetPasswordPage from './pages/ResetPasswordPage'
 import EvolutionPage from './pages/EvolutionPage'
 import ReportsPage from './pages/ReportsPage'
 import StudentReportPage from './pages/StudentReportPage'
+import StudentsPage from './pages/StudentsPage'
+import StudentDetailPage from './pages/StudentDetailPage'
 
 function App() {
   return (
@@ -59,6 +61,24 @@ function App() {
             element={
               <ProtectedRoute requiredRole="personal">
                 <EditWorkoutPage />
+              </ProtectedRoute>
+            }
+          />
+
+          <Route
+            path="/alunos"
+            element={
+              <ProtectedRoute requiredRole="personal">
+                <StudentsPage />
+              </ProtectedRoute>
+            }
+          />
+
+          <Route
+            path="/alunos/:studentId"
+            element={
+              <ProtectedRoute requiredRole="personal">
+                <StudentDetailPage />
               </ProtectedRoute>
             }
           />

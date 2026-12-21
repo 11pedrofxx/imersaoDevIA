@@ -35,6 +35,19 @@ class PasswordResetService {
   }
 
   /**
+   * Gera um link de criação de senha para uma conta recém-criada por um personal (convite).
+   * @returns {Promise<string>} link completo
+   */
+  static async issueInvite(userId, minutes) {
+    const token = crypto.randomBytes(32).toString('hex');
+
+    await PasswordResetToken.invalidateForUser(userId);
+    await PasswordResetToken.create(userId, hashToken(token), minutes);
+
+    return `${MailService.appUrl()}/redefinir-senha?token=${token}`;
+  }
+
+  /**
    * Define a nova senha com o token do e-mail. Token usado ou expirado → 400.
    */
   static async reset(token, newPassword) {

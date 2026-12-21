@@ -650,6 +650,42 @@
 
 ---
 
+## 18. UC018: Gerir Alunos (Importar, Anotar e Ver Histórico)
+
+> **Proposta UX/UI (fase 2.3): sem frame no Figma, depende de aprovação.**
+
+**Ator Principal:** Personal Trainer
+
+**Precondições:**
+- Personal está autenticado
+
+**Fluxo Principal — Lista de alunos:**
+1. Personal abre "Alunos" no menu
+2. Sistema lista os alunos vinculados com e-mail, data do vínculo, último treino e situação (Em dia / Atenção / Parado); há busca por nome ou e-mail
+
+**Fluxo Principal — Importar em lote (CSV):**
+1. Personal clica em "Importar CSV" e escolhe um arquivo com as colunas `nome` e `email` (vírgula ou ponto e vírgula; com ou sem cabeçalho; até 100 alunos; há um modelo para baixar)
+2. Sistema confere o arquivo sem gravar nada e mostra cada linha como **Novo**, **Já tem conta**, **Repetido** ou **Inválido**
+3. Personal confirma "Importar N alunos"
+4. Sistema cria a conta de cada aluno novo, vincula ao personal, registra no histórico e envia um e-mail de convite com link (válido por 7 dias, uso único) para o aluno criar a própria senha
+
+**Fluxo Principal — Detalhe do aluno:**
+1. Personal abre um aluno e vê e-mail, data do vínculo, anotações e histórico de modificações
+2. Personal cria, edita e exclui anotações (até 2000 caracteres; exclusão pede confirmação)
+3. Personal pode abrir a evolução do aluno (UC017) ou remover o aluno (com confirmação)
+
+**Regras:**
+- Quem já tem conta (de aluno ou de personal) **não** é vinculado pela importação: o aluno decide entrar pelo código do personal
+- Contas importadas só ficam utilizáveis depois que o aluno cria a senha pelo convite
+- Anotações são privadas de cada personal; o aluno nunca as vê
+- Histórico registra: vínculo (pelo código ou importação), desvinculação (pelo aluno ou pelo personal) e anotações criadas, editadas (só se o texto mudou) e excluídas
+- Personal só acessa alunos vinculados a ele (outro aluno: 404)
+
+**Pós-condições:**
+- Alunos importados vinculados; anotações e histórico gravados
+
+---
+
 ## Resumo de Atores
 
 | Ator | Descrição |
@@ -675,6 +711,7 @@
 - ✅ UC015: Recuperar Senha
 - ✅ UC016: Receber Notificações
 - ✅ UC017: Acompanhar Relatórios dos Alunos
+- ✅ UC018: Gerir Alunos (importar CSV, anotações, histórico)
 
 ### Aluno
 - ✅ UC002: Registrar (com Google + Redirect para Código)
