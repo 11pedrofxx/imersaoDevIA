@@ -4,6 +4,7 @@ import toast from 'react-hot-toast';
 import { useExecution } from '../hooks/useExecution';
 import WorkoutService from '../services/workoutService';
 import PersonalService from '../services/personalService';
+import { ExecutionService } from '../services/executionService';
 import { ExerciseExecutionForm } from '../components/ExerciseExecutionForm';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { Icon } from '../components/Icon';
@@ -37,6 +38,14 @@ export default function ExecuteWorkoutPage() {
   const [now, setNow] = useState(() => Date.now());
   const [isFinishing, setIsFinishing] = useState(false);
   const [confirmExit, setConfirmExit] = useState(false);
+  const [progressByExercise, setProgressByExercise] = useState({});
+
+  // Meta sugerida e séries anteriores; se falhar, a execução segue normal, sem sugestões
+  useEffect(() => {
+    ExecutionService.suggestions(workoutId)
+      .then((list) => setProgressByExercise(Object.fromEntries(list.map((item) => [item.exercise_id, item]))))
+      .catch(() => {});
+  }, [workoutId]);
 
   useEffect(() => {
     Promise.all([WorkoutService.getById(workoutId), PersonalService.listMyPersonals()])
@@ -138,6 +147,7 @@ export default function ExecuteWorkoutPage() {
           exercise={current}
           sets={sets[current.id] || []}
           bestRecord={bestByExercise[current.id]}
+          progress={progressByExercise[current.id]}
           onChange={(index, changes) => execution.updateSet(current.id, index, changes)}
           onAdd={() => execution.addSet(current.id)}
           onComplete={(index) => execution.completeSet(current.id, index)}

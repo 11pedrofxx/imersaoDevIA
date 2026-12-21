@@ -23,6 +23,19 @@ class Notification {
   }
 
   /**
+   * Já existe aviso desse tipo e destino para o usuário nos últimos `days` dias? (evita repetir lembretes)
+   */
+  static async existsRecent(userId, type, link, days) {
+    const [rows] = await pool.execute(
+      `SELECT 1 FROM notifications
+        WHERE user_id = ? AND type = ? AND link = ? AND created_at >= DATE_SUB(NOW(), INTERVAL ? DAY) LIMIT 1`,
+      [userId, type, link, days]
+    );
+
+    return rows.length > 0;
+  }
+
+  /**
    * Mais recentes primeiro. `read` indica se foi lida.
    * @returns {Promise<object[]>}
    */

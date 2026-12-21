@@ -562,11 +562,6 @@ Após MVP em produção, implementar:
 - [ ] Treinos progressivos
 - [ ] Avisos quando aluno não treina
 
-### 2.5 Fotos e Mídia
-- [ ] Upload de fotos (antes/depois)
-- [ ] Galeria de aluno
-- [ ] Fotos dos exercícios
-
 ### Tempo Estimado: **4-6 semanas** (160-240 horas)
 
 ---
@@ -578,21 +573,13 @@ Após MVP em produção, implementar:
 - [ ] Versão Android
 - [ ] Sincronização com web
 
-### 3.2 Integrações Externas
-- [ ] Apple Health / Google Fit
-- [ ] Wearables (Apple Watch, etc)
-- [ ] Integração com câmera
-
 ### 3.3 Admin Dashboard
 - [ ] Gestão de personals
 - [ ] Gestão de alunos
 - [ ] Relatórios de negócio
-- [ ] Pagamentos / Subscriptions
 
 ### 3.4 Marketplace/Comunidade
 - [ ] Treinos pré-definidos
-- [ ] Share de treinos
-- [ ] Desafios entre alunos
 
 ### Tempo Estimado: **6+ semanas** (240+ horas)
 

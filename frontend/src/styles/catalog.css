@@ -263,3 +263,11 @@
   overflow-y: auto;
   padding-right: 4px;
 }
+
+/* Dica do aumento de carga no formulário do exercício (fase 2.4) */
+.ex-hint {
+  margin: -4px 0 0;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--color-text-tertiary);
+}

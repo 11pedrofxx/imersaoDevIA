@@ -1,19 +1,23 @@
 const pool = require('../config/database');
 
 // `order` é palavra reservada no MySQL: sempre entre crases
-const SELECT_FIELDS = `id, workout_id, name, type, min_series, min_reps, duration_min, distance_km,
+const SELECT_FIELDS = `id, workout_id, name, type, min_series, min_reps, progression_step, duration_min, distance_km,
   intensity, target_hr, cardio_moment, notes, day_index, \`order\`, created_at`;
 
 // Campos que podem ser alterados via update()
 const ALLOWED_FIELDS = [
-  'name', 'min_series', 'min_reps', 'notes', 'order',
+  'name', 'min_series', 'min_reps', 'progression_step', 'notes', 'order',
   'duration_min', 'distance_km', 'intensity', 'target_hr', 'cardio_moment', 'day_index',
 ];
 
 /** DECIMAL chega do MySQL como string: devolve número (ou null) para a API. */
 function normalize(row) {
   if (!row) return row;
-  return { ...row, distance_km: row.distance_km === null ? null : Number(row.distance_km) };
+  return {
+    ...row,
+    distance_km: row.distance_km === null ? null : Number(row.distance_km),
+    progression_step: row.progression_step === null || row.progression_step === undefined ? null : Number(row.progression_step),
+  };
 }
 
 class Exercise {
@@ -26,7 +30,7 @@ class Exercise {
    */
   static async create(workoutId, data) {
     const {
-      name, type = 'strength', min_series = null, min_reps = null, duration_min = null,
+      name, type = 'strength', min_series = null, min_reps = null, progression_step = null, duration_min = null,
       distance_km = null, intensity = null, target_hr = null, cardio_moment = null,
       notes = null, day_index = null, order,
     } = data;
@@ -36,10 +40,10 @@ class Exercise {
     try {
       const [result] = await connection.execute(
         `INSERT INTO exercises
-           (workout_id, name, type, min_series, min_reps, duration_min, distance_km,
+           (workout_id, name, type, min_series, min_reps, progression_step, duration_min, distance_km,
             intensity, target_hr, cardio_moment, notes, day_index, \`order\`)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-        [workoutId, name, type, min_series, min_reps, duration_min, distance_km,
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        [workoutId, name, type, min_series, min_reps, progression_step, duration_min, distance_km,
           intensity, target_hr, cardio_moment, notes, day_index, order]
       );
       insertId = result.insertId;
@@ -60,7 +64,7 @@ class Exercise {
 
     try {
       const [rows] = await connection.execute(
-        `SELECT e.id, e.workout_id, e.name, e.type, e.min_series, e.min_reps, e.duration_min,
+        `SELECT e.id, e.workout_id, e.name, e.type, e.min_series, e.min_reps, e.progression_step, e.duration_min,
                 e.distance_km, e.intensity, e.target_hr, e.cardio_moment, e.notes, e.day_index,
                 e.\`order\`, e.created_at, w.personal_id, w.period AS workout_period,
                 DATE_FORMAT(w.reference_month, '%Y-%m') AS reference_month

@@ -24,6 +24,13 @@ function validateExercise(values) {
     errors.min_reps = 'Entre 1 e 100';
   }
 
+  if (values.progression_step !== undefined && values.progression_step !== '') {
+    const step = Number(values.progression_step);
+    if (Number.isNaN(step) || step < 0 || step > 50) {
+      errors.progression_step = 'Entre 0 e 50';
+    }
+  }
+
   return errors;
 }
 
@@ -54,6 +61,7 @@ export function ExerciseForm({ initialValues, order, onSubmit, onCancel, onDelet
         name: current.name.trim(),
         min_series: Number(current.min_series),
         min_reps: Number(current.min_reps),
+        progression_step: current.progression_step === undefined || current.progression_step === '' ? null : Number(current.progression_step),
         notes: current.notes.trim() || null,
         ...(dayOptions ? { day_index: current.day_index === '' ? null : Number(current.day_index) } : {}),
       });
@@ -90,7 +98,7 @@ export function ExerciseForm({ initialValues, order, onSubmit, onCancel, onDelet
         )}
       </div>
 
-      <div className="ex-stats">
+      <div className="ex-stats ex-stats--three">
         <StatField
           id={`${uid}-min_series`}
           label="Séries mín."
@@ -111,7 +119,21 @@ export function ExerciseForm({ initialValues, order, onSubmit, onCancel, onDelet
           min={1}
           max={100}
         />
+        <StatField
+          id={`${uid}-progression_step`}
+          label="Aumento (kg)"
+          name="progression_step"
+          value={values.progression_step ?? ''}
+          onChange={handleChange}
+          error={errors.progression_step}
+          min={0}
+          max={50}
+          step={0.5}
+          inputMode="decimal"
+          placeholder="Auto"
+        />
       </div>
+      <p className="ex-hint">Aumento de carga sugerido ao aluno quando ele bate a meta. Vazio = automático; 0 = sem sugestão.</p>
 
       {dayOptions && (
         <DayRow id={`${uid}-day_index`} value={values.day_index ?? ''} onChange={handleChange} options={dayOptions} />
@@ -145,7 +167,7 @@ export function ExerciseForm({ initialValues, order, onSubmit, onCancel, onDelet
   );
 }
 
-export function StatField({ id, label, name, value, onChange, error, min, max, step, inputMode = 'numeric', type = 'number' }) {
+export function StatField({ id, label, name, value, onChange, error, min, max, step, inputMode = 'numeric', type = 'number', placeholder }) {
   return (
     <div className="stat">
       <label htmlFor={id}>{label}</label>
@@ -157,6 +179,7 @@ export function StatField({ id, label, name, value, onChange, error, min, max, s
         min={min}
         max={max}
         step={step}
+        placeholder={placeholder}
         value={value}
         onChange={onChange}
         aria-invalid={Boolean(error)}

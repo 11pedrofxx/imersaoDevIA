@@ -618,6 +618,12 @@ CREATE TABLE student_history (
 
 - O histórico não é apagado quando o vínculo acaba: se o aluno voltar, o personal vê o que aconteceu antes.
 
+### 3.6.4 Coluna `exercises.progression_step` (progressão automática, UC019)
+
+`progression_step DECIMAL(5,2) NULL`, só em exercícios de musculação (`CHECK` de 0 a 50):
+`NULL` = automático (1 kg abaixo de 20 kg, 2,5 kg a partir daí); `0` = sem sugestão; `> 0` = kg somados quando o aluno bate a meta.
+A sugestão em si não é gravada: é calculada a partir do último treino finalizado do aluno no exercício.
+
 ---
 
 ### 3.7 Tabela: `workout_executions`

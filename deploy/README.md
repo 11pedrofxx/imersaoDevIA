@@ -61,3 +61,5 @@ docker compose --env-file .env.prod -f docker-compose.prod.yml exec db-backup ls
 docker compose --env-file .env.prod -f docker-compose.prod.yml exec -T db-backup zcat /backups/ARQUIVO.sql.gz \
   | docker compose --env-file .env.prod -f docker-compose.prod.yml exec -T db sh -c 'mysql -uroot -p"$MYSQL_ROOT_PASSWORD" "$MYSQL_DATABASE"'
 ```
+
+Aviso de alunos parados: roda a cada 6 horas dentro do backend (instância única). `INACTIVITY_DAYS` (padrão 7, mínimo 3) define quantos dias sem treinar disparam o aviso; `INACTIVITY_CHECK=0` desliga.

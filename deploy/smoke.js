@@ -155,6 +155,12 @@ async function main() {
   r = await call('GET', `/api/personal/students/${smokeStudentId}/notes`, studentToken);
   check('aluno não acessa anotações do personal', r.status === 401 || r.status === 403, `${r.status}`);
 
+  r = await call('GET', `/api/executions/suggestions/${workoutId}`, studentToken);
+  check('sugestões de meta do treino (com histórico: sugere aumentar)', r.status === 200 && Array.isArray(r.body.data) && r.body.data.length >= 1 && r.body.data[0].last_sets?.length >= 1, `${r.status}`);
+
+  r = await call('GET', `/api/executions/suggestions/${workoutId}`, personalToken);
+  check('personal não acessa as sugestões do aluno', r.status === 401 || r.status === 403, `${r.status}`);
+
   r = await call('POST', '/api/auth/forgot-password', null, { email: `smoke-inexistente-${stamp}@example.com` });
   check('recuperação de senha responde sem revelar se a conta existe', r.status === 200, `${r.status}`);
 

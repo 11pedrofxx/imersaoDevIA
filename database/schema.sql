@@ -109,6 +109,8 @@ CREATE TABLE exercises (
   type ENUM('strength', 'cardio') NOT NULL DEFAULT 'strength',
   min_series INT NULL,
   min_reps INT NULL,
+  -- Progressão: NULL = automático (1 kg abaixo de 20 kg, 2,5 kg a partir daí); 0 = sem sugestão; > 0 = kg somados ao bater a meta
+  progression_step DECIMAL(5, 2) NULL,
   -- Campos de cardio
   duration_min INT NULL,
   distance_km DECIMAL(6, 2) NULL,
@@ -122,6 +124,7 @@ CREATE TABLE exercises (
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT fk_exercises_workout FOREIGN KEY (workout_id)
     REFERENCES workouts(id) ON DELETE CASCADE ON UPDATE CASCADE,
+  CONSTRAINT chk_exercises_step CHECK (progression_step IS NULL OR progression_step BETWEEN 0 AND 50),
   CONSTRAINT chk_exercises_day CHECK (day_index IS NULL OR day_index BETWEEN 1 AND 31),
   CONSTRAINT chk_exercises_type CHECK (
     (type = 'strength' AND min_series IS NOT NULL AND min_reps IS NOT NULL)

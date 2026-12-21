@@ -102,6 +102,7 @@ export function ExerciseList({ exercises, modalities = [], dayOptions, emptyMess
                 name: exercise.name,
                 min_series: String(exercise.min_series),
                 min_reps: String(exercise.min_reps),
+                progression_step: exercise.progression_step === null || exercise.progression_step === undefined ? '' : String(exercise.progression_step),
                 notes: exercise.notes || '',
                 day_index: exercise.day_index === null ? '' : String(exercise.day_index),
               }}

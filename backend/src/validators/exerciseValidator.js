@@ -102,6 +102,12 @@ const targetHrField = Joi.number()
     'number.max': 'Frequência cardíaca deve ser entre 40 e 230 bpm',
   });
 
+const stepField = Joi.number().min(0).max(50).precision(2).allow(null).messages({
+  'number.base': 'Aumento de carga deve ser um número',
+  'number.min': 'Aumento de carga deve ser entre 0 e 50 kg',
+  'number.max': 'Aumento de carga deve ser entre 0 e 50 kg',
+});
+
 const momentField = Joi.string()
   .valid(...CARDIO_MOMENTS)
   .messages({ 'any.only': 'Momento deve ser: aquecimento, pós-treino ou sessão separada' });
@@ -129,6 +135,11 @@ const createExerciseSchema = Joi.object({
     is: 'cardio',
     then: Joi.forbidden().messages({ 'any.unknown': FORBIDDEN_IN_CARDIO }),
     otherwise: repsField.required().messages({ 'any.required': 'Repetições são obrigatórias' }),
+  }),
+  progression_step: Joi.any().when('type', {
+    is: 'cardio',
+    then: Joi.forbidden().messages({ 'any.unknown': FORBIDDEN_IN_CARDIO }),
+    otherwise: stepField.optional(),
   }),
   duration_min: Joi.any().when('type', {
     is: 'cardio',
@@ -165,6 +176,7 @@ const updateExerciseSchema = Joi.object({
   name: nameField.optional(),
   min_series: seriesField.optional(),
   min_reps: repsField.optional(),
+  progression_step: stepField.optional(),
   notes: notesField.optional(),
   order: orderField.optional(),
   day_index: dayField.optional(),

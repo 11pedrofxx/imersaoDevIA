@@ -1,5 +1,6 @@
 const ExecutionService = require('../services/executionService');
 const RecordService = require('../services/recordService');
+const ProgressionService = require('../services/progressionService');
 const { recordExerciseSchema, startExecutionSchema } = require('../validators/executionValidator');
 const { validate, parseId } = require('../validators/validate');
 
@@ -58,6 +59,19 @@ class ExecutionController {
     try {
       const data = await RecordService.getExecutionHistory(req.user.studentId);
       res.json({ message: 'Histórico listado', data });
+    } catch (err) {
+      next(err);
+    }
+  }
+
+  /**
+   * GET /api/executions/suggestions/:workoutId
+   */
+  static async suggestions(req, res, next) {
+    try {
+      const workoutId = parseId(req.params.workoutId, 'ID do treino');
+      const data = await ProgressionService.forWorkout(req.user.studentId, workoutId);
+      res.json({ message: 'Sugestões de meta', data });
     } catch (err) {
       next(err);
     }

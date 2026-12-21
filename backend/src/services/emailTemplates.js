@@ -107,4 +107,20 @@ function studentInvite(student, personalName, link, days) {
   };
 }
 
-module.exports = { escapeHtml, welcome, passwordReset, newWorkout, studentInvite };
+function inactivityReminder(student, personalName, days, link) {
+  const name = firstName(student.name);
+
+  return {
+    subject: `Que tal voltar a treinar, ${name}?`,
+    text: `Olá, ${name}!\n\nFaz ${days} dias que você não registra um treino. ${personalName} deixou treinos prontos para você. Abra o app:\n\n${link}\n\nPara não receber estes avisos, desligue "E-mails de avisos" em Notificações no app.\n\nAcademia Training`,
+    html: layout({
+      heading: 'Sentimos sua falta por aqui',
+      paragraphs: [`Olá, ${name}! Faz ${days} dias que você não registra um treino.`, `${personalName} deixou treinos prontos para você.`],
+      buttonLabel: 'Ver meus treinos',
+      buttonUrl: link,
+      footer: 'Para não receber estes avisos, desligue "E-mails de avisos" em Notificações no app.',
+    }),
+  };
+}
+
+module.exports = { escapeHtml, welcome, passwordReset, newWorkout, studentInvite, inactivityReminder };

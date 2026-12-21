@@ -20,6 +20,14 @@ async function request(promise) {
 
 class ExecutionService {
   /**
+   * Meta sugerida e séries anteriores de cada exercício do treino (fase 2.4).
+   * @returns {Promise<{exercise_id: number, suggestion: object|null, last_sets: {load: number|null, reps: number}[]}[]>}
+   */
+  static suggestions(workoutId) {
+    return request(api.get(`/executions/suggestions/${workoutId}`));
+  }
+
+  /**
    * Inicia (ou retoma) a execução de um treino ativo.
    * @param {number|string} workoutId
    * @param {number} [day] - dia do calendário (obrigatório em treino com calendário)

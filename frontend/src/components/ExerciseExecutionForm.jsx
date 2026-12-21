@@ -17,7 +17,26 @@ function formatClock(totalSeconds) {
  * Cada linha é uma série: carga, repetições e o check que grava a série no servidor.
  * O descanso começa depois de cada série feita e pode ser ajustado em ±15s.
  */
-export function ExerciseExecutionForm({ exercise, sets, bestRecord, onChange, onAdd, onComplete }) {
+const kgText = (value) => `${Number(value).toLocaleString('pt-BR', { maximumFractionDigits: 2 })} kg`;
+
+/** Texto da meta sugerida (fase 2.4): { tag, hint } ou null */
+function goalText(suggestion, exercise) {
+  if (!suggestion) return null;
+  const last = suggestion.last_load === null ? `${suggestion.last_reps} reps` : `${kgText(suggestion.last_load)} × ${suggestion.last_reps}`;
+
+  if (suggestion.action === 'increase') {
+    return suggestion.load === null
+      ? { tag: `Meta ${suggestion.reps} reps`, hint: `Você fez ${last} no último treino. Tente ${suggestion.reps} repetições hoje.` }
+      : { tag: `Meta ${kgText(suggestion.load)}`, hint: `Você bateu a meta com ${last} no último treino. Que tal ${kgText(suggestion.load)} hoje?` };
+  }
+
+  return {
+    tag: suggestion.load === null ? `Meta ${suggestion.reps} reps` : `Repetir ${kgText(suggestion.load)}`,
+    hint: `Último treino: ${last}. Busque ${exercise.min_series} × ${exercise.min_reps}${suggestion.load === null ? '' : ` com ${kgText(suggestion.load)}`} antes de subir a carga.`,
+  };
+}
+
+export function ExerciseExecutionForm({ exercise, sets, bestRecord, progress, onChange, onAdd, onComplete }) {
   const [rest, setRest] = useState(0);
 
   useEffect(() => {
@@ -35,6 +54,10 @@ export function ExerciseExecutionForm({ exercise, sets, bestRecord, onChange, on
     }
   };
 
+  const goal = goalText(progress?.suggestion, exercise);
+  const lastSets = progress?.last_sets ?? [];
+  const suggestedKg = progress?.suggestion?.load ?? null;
+
   const recordLabel = bestRecord
     ? `Record ${Number(bestRecord.best_load).toLocaleString('pt-BR')} kg × ${bestRecord.best_reps}`
     : null;
@@ -45,10 +68,13 @@ export function ExerciseExecutionForm({ exercise, sets, bestRecord, onChange, on
 
       <div className="exec-tags">
         {recordLabel && <span className="exec-tag exec-tag--gold">{recordLabel}</span>}
+        {goal && <span className="exec-tag exec-tag--accent">{goal.tag}</span>}
         <span className="exec-tag">
           Mín. {exercise.min_series} × {exercise.min_reps}
         </span>
       </div>
+
+      {goal && <p className="exec-hint">{goal.hint}</p>}
 
       {exercise.notes && (
         <div className="exec-note">
@@ -69,12 +95,14 @@ export function ExerciseExecutionForm({ exercise, sets, bestRecord, onChange, on
         {sets.map((set, index) => (
           <li key={set.serie} className={`exec-set ${set.saved ? 'is-done' : ''}`}>
             <span className="exec-set__serie">{set.serie}</span>
-            <span className="exec-set__prev">—</span>
+            <span className="exec-set__prev">
+              {lastSets[index] ? `${lastSets[index].load ? Number(lastSets[index].load).toLocaleString('pt-BR') : '–'} × ${lastSets[index].reps}` : '—'}
+            </span>
             <input
               className="exec-set__field"
               inputMode="decimal"
               aria-label={`Carga da série ${set.serie}`}
-              placeholder="0"
+              placeholder={suggestedKg ? String(suggestedKg) : '0'}
               value={set.kg}
               disabled={set.saved}
               onChange={(e) => onChange(index, { kg: e.target.value })}

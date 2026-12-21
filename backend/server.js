@@ -1,6 +1,7 @@
 require('dotenv').config();
 const app = require('./src/app');
 const CatalogService = require('./src/services/catalogService');
+const Scheduler = require('./src/services/scheduler');
 
 const PORT = process.env.PORT || 5000;
 
@@ -13,6 +14,9 @@ app.listen(PORT, () => {
   CatalogService.seed()
     .then((count) => console.log(`📚 Catálogo de exercícios sincronizado (${count} itens)`))
     .catch((err) => console.error('⚠️  Não foi possível sincronizar o catálogo (a migration foi aplicada?):', err.message));
+
+  // Aviso periódico de alunos parados
+  Scheduler.start();
 });
 
 // Graceful shutdown

@@ -686,6 +686,38 @@
 
 ---
 
+## 19. UC019: Progressão Automática e Aviso de Aluno Parado
+
+> **Proposta UX/UI (fase 2.4): sem frame no Figma, depende de aprovação.**
+
+**Atores:** Aluno, Personal Trainer e Sistema
+
+**Fluxo Principal — Meta sugerida (Aluno):**
+1. Aluno inicia um treino
+2. Em cada exercício, sistema mostra a meta ("Meta 45 kg" ou "Repetir 40 kg"), uma frase explicando e, na coluna "Anterior", as séries do último treino; o campo de carga sugere o valor como placeholder (nada é preenchido sozinho)
+3. Aluno registra as séries normalmente
+
+**Regras da sugestão (dupla progressão simplificada):**
+- Base: último treino **finalizado** do aluno naquele exercício; sem histórico, sem sugestão
+- Considera só as séries na maior carga usada. Se ao menos `séries mín.` delas tiveram `reps mín.` ou mais → **aumentar** a carga; senão → **repetir** a mesma carga até bater a meta
+- Aumento: o definido pelo personal no exercício ("Aumento (kg)"); vazio = automático (1 kg abaixo de 20 kg, 2,5 kg a partir daí); 0 = sem sugestão
+- Exercício sem carga (peso do corpo): a meta é em repetições (+1 ao bater a meta)
+
+**Fluxo Principal — Aluno parado (Sistema):**
+1. A cada 6 horas o sistema procura alunos vinculados que têm treino ativo do personal e estão há 7 dias ou mais sem finalizar um treino (sem nenhum treino, conta a partir do vínculo)
+2. O personal recebe um aviso no app ("Fulano está parado", abre a página do aluno)
+3. O aluno recebe um aviso no app e, se não desligou "E-mails de avisos", um e-mail de incentivo
+
+**Regras:**
+- O mesmo aviso não se repete para a mesma pessoa em menos de 7 dias
+- Sem treino ativo do personal, ou aluno removido, ninguém é avisado
+- Configuração: `INACTIVITY_DAYS` (padrão 7, mínimo 3) e `INACTIVITY_CHECK=0` para desligar
+
+**Pós-condições:**
+- Aluno vê a meta de cada exercício; personal e aluno são avisados da inatividade
+
+---
+
 ## Resumo de Atores
 
 | Ator | Descrição |
@@ -712,6 +744,7 @@
 - ✅ UC016: Receber Notificações
 - ✅ UC017: Acompanhar Relatórios dos Alunos
 - ✅ UC018: Gerir Alunos (importar CSV, anotações, histórico)
+- ✅ UC019: Progressão e aviso de aluno parado
 
 ### Aluno
 - ✅ UC002: Registrar (com Google + Redirect para Código)
@@ -725,6 +758,7 @@
 - ✅ UC015: Recuperar Senha
 - ✅ UC016: Receber Notificações
 - ✅ UC017: Acompanhar Evolução
+- ✅ UC019: Meta sugerida e aviso de aluno parado
 
 ---
 

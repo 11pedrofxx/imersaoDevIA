@@ -17,6 +17,8 @@ const TYPE_ICONS = {
   workout_reactivated: { name: 'dumbbell-accent', tone: 'accent' },
   workout_completed: { name: 'trophy-gold', tone: 'gold' },
   student_linked: { name: 'users-accent', tone: 'accent' },
+  student_inactive: { name: 'clock-gold', tone: 'gold' },
+  inactivity_reminder: { name: 'clock-gold', tone: 'gold' },
 };
 
 /**

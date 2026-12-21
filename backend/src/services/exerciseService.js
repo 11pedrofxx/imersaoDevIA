@@ -3,7 +3,7 @@ const WorkoutService = require('./workoutService');
 const { NotFoundError, ConflictError, ValidationError } = require('../utils/errors');
 const { assertValidDay } = require('../utils/calendar');
 
-const STRENGTH_FIELDS = ['min_series', 'min_reps'];
+const STRENGTH_FIELDS = ['min_series', 'min_reps', 'progression_step'];
 const CARDIO_FIELDS = ['duration_min', 'distance_km', 'intensity', 'target_hr', 'cardio_moment'];
 
 /** Texto vazio vira null (intensidade e notas opcionais). */

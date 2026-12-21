@@ -11,6 +11,12 @@ const router = express.Router();
 router.get('/history', verifyToken, requireStudent, ExecutionController.history);
 
 /**
+ * GET /api/executions/suggestions/:workoutId
+ * Meta sugerida e séries anteriores de cada exercício do treino (Aluno)
+ */
+router.get('/suggestions/:workoutId', verifyToken, requireStudent, ExecutionController.suggestions);
+
+/**
  * POST /api/executions/:executionId/record
  * Registrar um exercício feito (Aluno)
  */
