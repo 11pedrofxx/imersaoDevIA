@@ -1,0 +1,113 @@
+# CI: lint, build, teste de fumaça com banco real e build das imagens de produção.
+# Deploy automático (CD) ainda não está configurado: depende de servidor e segredos de SSH.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [master]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    name: Backend (lint)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm install --no-audit --no-fund
+      - run: npm run lint
+
+  frontend:
+    name: Frontend (lint e build)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm install --no-audit --no-fund
+      - run: npm run lint
+      - run: npm run build
+
+  smoke:
+    name: Teste de fumaça (API + MySQL)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Subir MySQL com o schema
+        run: |
+          docker run -d --name mysql -p 3306:3306 \
+            -e MYSQL_ROOT_PASSWORD=root -e MYSQL_DATABASE=academia_training \
+            -e MYSQL_USER=app_user -e MYSQL_PASSWORD=app_password \
+            -v "${{ github.workspace }}/database/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro" \
+            mysql:8.0 --default-authentication-plugin=mysql_native_password
+          # Por TCP: só responde depois que a inicialização terminou
+          for i in $(seq 1 60); do
+            docker exec mysql mysqladmin ping -h 127.0.0.1 -uroot -proot --silent && exit 0
+            sleep 3
+          done
+          docker logs mysql
+          exit 1
+
+      - name: Subir a API
+        working-directory: backend
+        env:
+          NODE_ENV: production
+          PORT: 5000
+          DATABASE_HOST: 127.0.0.1
+          DATABASE_PORT: 3306
+          DATABASE_NAME: academia_training
+          DATABASE_USER: app_user
+          DATABASE_PASSWORD: app_password
+          JWT_SECRET: ci-jwt-secret
+          JWT_REFRESH_SECRET: ci-jwt-refresh-secret
+          CORS_ORIGIN: http://localhost:3000
+        run: |
+          npm install --omit=dev --no-audit --no-fund
+          nohup node server.js > ../api.log 2>&1 &
+          for i in $(seq 1 30); do
+            curl -sf http://localhost:5000/health && exit 0
+            sleep 2
+          done
+          cat ../api.log
+          exit 1
+
+      - name: Teste de fumaça
+        run: node deploy/smoke.js http://localhost:5000
+
+      - name: Log da API (em caso de falha)
+        if: failure()
+        run: cat api.log
+
+  docker:
+    name: Imagens de produção
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validar o compose de produção
+        run: |
+          cp .env.prod.example .env.prod
+          docker compose --env-file .env.prod -f docker-compose.prod.yml config --quiet
+      - name: Build do backend
+        run: docker build -f backend/Dockerfile.prod -t academia_backend:ci ./backend
+      - name: Build do frontend
+        run: docker build -f frontend/Dockerfile.prod -t academia_frontend:ci ./frontend

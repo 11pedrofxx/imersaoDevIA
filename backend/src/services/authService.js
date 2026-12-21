@@ -22,48 +22,44 @@ class AuthService {
       throw new ConflictError('Email já registrado');
     }
 
-    try {
-      // Hash da senha
-      const passwordHash = await hashPassword(password);
+    // Hash da senha
+    const passwordHash = await hashPassword(password);
 
-      // Criar usuário
-      const user = await User.create(email, passwordHash, name, 'personal');
+    // Criar usuário
+    const user = await User.create(email, passwordHash, name, 'personal');
 
-      // Gerar código único
-      let code;
-      let codeExists = true;
-      while (codeExists) {
-        code = generatePersonalCode();
-        codeExists = await Personal.codeExists(code);
-      }
-
-      // Criar personal
-      const personal = await Personal.create(user.id, code, specialty);
-      await PersonalCode.create(personal.id, code);
-
-      // Gerar tokens
-      const payload = { userId: user.id, type: 'personal', personalId: personal.id };
-      const accessToken = generateAccessToken(payload);
-      const refreshToken = generateRefreshToken(payload);
-
-      return {
-        user: {
-          id: user.id,
-          email: user.email,
-          name: user.name,
-          type: user.type,
-        },
-        personal: {
-          id: personal.id,
-          code: personal.code,
-          specialty: personal.specialty,
-        },
-        accessToken,
-        refreshToken,
-      };
-    } catch (err) {
-      throw err;
+    // Gerar código único
+    let code;
+    let codeExists = true;
+    while (codeExists) {
+      code = generatePersonalCode();
+      codeExists = await Personal.codeExists(code);
     }
+
+    // Criar personal
+    const personal = await Personal.create(user.id, code, specialty);
+    await PersonalCode.create(personal.id, code);
+
+    // Gerar tokens
+    const payload = { userId: user.id, type: 'personal', personalId: personal.id };
+    const accessToken = generateAccessToken(payload);
+    const refreshToken = generateRefreshToken(payload);
+
+    return {
+      user: {
+        id: user.id,
+        email: user.email,
+        name: user.name,
+        type: user.type,
+      },
+      personal: {
+        id: personal.id,
+        code: personal.code,
+        specialty: personal.specialty,
+      },
+      accessToken,
+      refreshToken,
+    };
   }
 
   /**
@@ -79,37 +75,33 @@ class AuthService {
       throw new ConflictError('Email já registrado');
     }
 
-    try {
-      // Hash da senha
-      const passwordHash = await hashPassword(password);
+    // Hash da senha
+    const passwordHash = await hashPassword(password);
 
-      // Criar usuário
-      const user = await User.create(email, passwordHash, name, 'student');
+    // Criar usuário
+    const user = await User.create(email, passwordHash, name, 'student');
 
-      // Criar aluno
-      const student = await Student.create(user.id);
+    // Criar aluno
+    const student = await Student.create(user.id);
 
-      // Gerar tokens
-      const payload = { userId: user.id, type: 'student', studentId: student.id };
-      const accessToken = generateAccessToken(payload);
-      const refreshToken = generateRefreshToken(payload);
+    // Gerar tokens
+    const payload = { userId: user.id, type: 'student', studentId: student.id };
+    const accessToken = generateAccessToken(payload);
+    const refreshToken = generateRefreshToken(payload);
 
-      return {
-        user: {
-          id: user.id,
-          email: user.email,
-          name: user.name,
-          type: user.type,
-        },
-        student: {
-          id: student.id,
-        },
-        accessToken,
-        refreshToken,
-      };
-    } catch (err) {
-      throw err;
-    }
+    return {
+      user: {
+        id: user.id,
+        email: user.email,
+        name: user.name,
+        type: user.type,
+      },
+      student: {
+        id: student.id,
+      },
+      accessToken,
+      refreshToken,
+    };
   }
 
   /**

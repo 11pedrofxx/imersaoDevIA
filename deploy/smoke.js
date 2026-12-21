@@ -1,0 +1,122 @@
+#!/usr/bin/env node
+/**
+ * Teste de fumaça: percorre os fluxos principais contra uma instância rodando.
+ * Uso: node deploy/smoke.js <URL base>   (ex.: https://app.example.com ou http://localhost:5000)
+ * Opcional: SMOKE_INSECURE=1 aceita certificado autoassinado (teste local com Caddy).
+ *
+ * Cria usuários e um treino de teste (e-mails smoke-*@example.com). O treino é removido no fim;
+ * os usuários permanecem (não há endpoint de exclusão de conta).
+ */
+const base = (process.argv[2] || process.env.BASE_URL || 'http://localhost:5000').replace(/\/$/, '');
+
+if (process.env.SMOKE_INSECURE) process.env.NODE_TLS_REJECT_UNAUTHORIZED = '0';
+
+let passed = 0;
+let failed = 0;
+
+function check(label, ok, extra = '') {
+  if (ok) passed += 1;
+  else failed += 1;
+  console.log(`${ok ? 'OK  ' : 'FAIL'} ${label}${extra ? ` → ${extra}` : ''}`);
+}
+
+async function call(method, path, token, body) {
+  const res = await fetch(base + path, {
+    method,
+    headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  const json = await res.json().catch(() => ({}));
+  return { status: res.status, body: json };
+}
+
+async function main() {
+  const stamp = Date.now();
+  const personalEmail = `smoke-personal-${stamp}@example.com`;
+  const studentEmail = `smoke-aluno-${stamp}@example.com`;
+
+  let r = await call('GET', '/health');
+  check('health check', r.status === 200 && r.body.status === 'ok', `${r.status}`);
+
+  r = await call('POST', '/api/auth/register/personal', null, {
+    email: personalEmail, password: 'senha-smoke-123', name: 'Personal Smoke', specialty: 'Teste',
+  });
+  check('registrar personal', r.status === 201, `${r.status} ${r.body.error ?? ''}`);
+
+  r = await call('POST', '/api/auth/register/student', null, {
+    email: studentEmail, password: 'senha-smoke-123', name: 'Aluno Smoke',
+  });
+  check('registrar aluno', r.status === 201, `${r.status} ${r.body.error ?? ''}`);
+
+  r = await call('POST', '/api/auth/login', null, { email: personalEmail, password: 'senha-smoke-123' });
+  check('login do personal', r.status === 200 && !!r.body.data?.accessToken, `${r.status}`);
+  const personalToken = r.body.data?.accessToken;
+
+  r = await call('POST', '/api/auth/login', null, { email: studentEmail, password: 'senha-smoke-123' });
+  check('login do aluno', r.status === 200 && !!r.body.data?.accessToken, `${r.status}`);
+  const studentToken = r.body.data?.accessToken;
+
+  r = await call('POST', '/api/auth/login', null, { email: studentEmail, password: 'senha-errada-999' });
+  check('login com senha errada é recusado', r.status === 401, `${r.status}`);
+
+  r = await call('GET', '/api/workouts');
+  check('rota protegida sem token → 401', r.status === 401, `${r.status}`);
+
+  r = await call('GET', '/api/personals/my-code', personalToken);
+  const code = r.body.data?.code;
+  check('personal tem código', r.status === 200 && /^[A-Z0-9]{6}$/.test(code ?? ''), `${r.status}`);
+
+  r = await call('POST', '/api/workouts', personalToken, { name: 'Treino Smoke', period: 'week', description: 'Teste de fumaça' });
+  check('criar treino', r.status === 201, `${r.status} ${r.body.error ?? ''}`);
+  const workoutId = r.body.data?.id;
+
+  r = await call('POST', `/api/workouts/${workoutId}/exercises`, personalToken, { name: 'Supino reto', min_series: 3, min_reps: 10 });
+  check('adicionar exercício', r.status === 201, `${r.status} ${r.body.error ?? ''}`);
+
+  r = await call('PATCH', `/api/workouts/${workoutId}/status`, personalToken, { status: 'active' });
+  check('ativar treino', r.status === 200, `${r.status}`);
+
+  r = await call('POST', '/api/personals/link-student', studentToken, { code });
+  check('vincular aluno ao personal', r.status === 201, `${r.status} ${r.body.error ?? ''}`);
+
+  r = await call('GET', '/api/students/my-personals', studentToken);
+  const personalId = r.body.data?.[0]?.personal_id;
+  check('aluno vê o personal vinculado', r.status === 200 && !!personalId, `${r.status}`);
+
+  r = await call('GET', `/api/workouts/personal/${personalId}`, studentToken);
+  check('aluno vê o treino ativo', r.status === 200 && r.body.data?.some((w) => w.id === workoutId), `${r.status}`);
+
+  r = await call('POST', `/api/workouts/${workoutId}/execute`, studentToken);
+  check('iniciar execução', r.status === 201 || r.status === 200, `${r.status} ${r.body.error ?? ''}`);
+  const executionId = r.body.data?.execution?.id;
+  const exerciseId = r.body.data?.exercises?.[0]?.id;
+
+  r = await call('POST', `/api/executions/${executionId}/record`, studentToken, {
+    exercise_id: exerciseId, series_done: 3, reps_done: 10, load: 20,
+  });
+  check('registrar série (novo record)', r.status === 201 && r.body.data?.is_new_record === true, `${r.status}`);
+
+  r = await call('POST', `/api/executions/${executionId}/finish`, studentToken);
+  check('finalizar execução', r.status === 200 && r.body.data?.exercises_completed === 1, `${r.status}`);
+
+  r = await call('GET', '/api/records', studentToken);
+  check('listar records', r.status === 200 && r.body.data?.length === 1, `${r.status}`);
+
+  r = await call('GET', '/api/executions/history', studentToken);
+  check('histórico de execuções', r.status === 200 && r.body.data?.length === 1, `${r.status}`);
+
+  r = await call('GET', '/api/users/profile', studentToken);
+  check('perfil do aluno', r.status === 200 && r.body.data?.email === studentEmail, `${r.status}`);
+
+  // Limpeza do treino de teste (arquiva o que tiver execução; remove se possível)
+  r = await call('DELETE', `/api/workouts/${workoutId}`, personalToken);
+  check('remover treino de teste (200 ou 409 se já tem execução)', r.status === 200 || r.status === 409, `${r.status}`);
+
+  console.log(`\n${passed}/${passed + failed} checks em ${base}`);
+  process.exit(failed === 0 ? 0 : 1);
+}
+
+main().catch((err) => {
+  console.error('ERRO no smoke test:', err.message);
+  process.exit(1);
+});

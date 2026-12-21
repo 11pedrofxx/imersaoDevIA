@@ -1,7 +1,22 @@
 const jwt = require('jsonwebtoken');
 
-const JWT_SECRET = process.env.JWT_SECRET || 'secret_key';
-const JWT_REFRESH_SECRET = process.env.JWT_REFRESH_SECRET || 'refresh_secret_key';
+/**
+ * Segredo JWT: em produção é obrigatório (sem fallback inseguro); em desenvolvimento usa um valor padrão.
+ */
+function requireSecret(name, devFallback) {
+  const value = process.env[name];
+
+  if (value) return value;
+
+  if (process.env.NODE_ENV === 'production') {
+    throw new Error(`${name} é obrigatório em produção`);
+  }
+
+  return devFallback;
+}
+
+const JWT_SECRET = requireSecret('JWT_SECRET', 'secret_key');
+const JWT_REFRESH_SECRET = requireSecret('JWT_REFRESH_SECRET', 'refresh_secret_key');
 const JWT_EXPIRES_IN = process.env.JWT_EXPIRES_IN || '1h';
 const JWT_REFRESH_EXPIRES_IN = process.env.JWT_REFRESH_EXPIRES_IN || '7d';
 

@@ -1,0 +1,50 @@
+# Deploy em produção
+
+Pilha: **Caddy** (HTTPS automático) → **frontend** (nginx) e **backend** (API) → **MySQL**, com **backup diário**.
+App e API ficam no mesmo domínio (`/api`), então não há CORS entre eles.
+
+## Requisitos
+- Servidor Linux com Docker e Docker Compose v2.
+- Um domínio com registro DNS **A** apontando para o servidor.
+- Portas **80** e **443** liberadas (o Let's Encrypt usa a 80 para validar o certificado).
+
+## Primeiro deploy
+```bash
+git clone https://github.com/11pedrofxx/imersaoDevIA.git && cd imersaoDevIA
+cp .env.prod.example .env.prod      # preencha DOMAIN, senhas e segredos (openssl rand -hex 32)
+docker compose --env-file .env.prod -f docker-compose.prod.yml up -d --build
+```
+O primeiro start do banco cria as tabelas (`database/schema.sql`) e pode levar alguns minutos.
+O backend se recusa a subir em produção sem `JWT_SECRET` e `JWT_REFRESH_SECRET`.
+
+## Atualizar
+```bash
+git pull
+docker compose --env-file .env.prod -f docker-compose.prod.yml up -d --build
+```
+O `schema.sql` só roda em banco vazio. Mudanças de schema precisam ser aplicadas à mão no banco existente.
+
+## Operação
+```bash
+docker compose --env-file .env.prod -f docker-compose.prod.yml ps
+docker compose --env-file .env.prod -f docker-compose.prod.yml logs -f backend
+```
+
+## Teste de fumaça
+Percorre registro, login, treino, vínculo e execução. Cria usuários `smoke-*@example.com`:
+```bash
+node deploy/smoke.js https://SEU_DOMINIO
+```
+
+## Backup e restauração
+O serviço `db-backup` grava `academia_training-AAAAMMDD-HHMMSS.sql.gz` no volume `db_backups`
+(intervalo e retenção em `BACKUP_INTERVAL_HOURS` e `BACKUP_RETENTION_DAYS`).
+**Está na mesma máquina do banco**: copie periodicamente para outro lugar.
+
+```bash
+# listar
+docker compose --env-file .env.prod -f docker-compose.prod.yml exec db-backup ls -la /backups
+# restaurar (substitui o conteúdo do banco)
+docker compose --env-file .env.prod -f docker-compose.prod.yml exec -T db-backup zcat /backups/ARQUIVO.sql.gz \
+  | docker compose --env-file .env.prod -f docker-compose.prod.yml exec -T db sh -c 'mysql -uroot -p"$MYSQL_ROOT_PASSWORD" "$MYSQL_DATABASE"'
+```

@@ -1,0 +1,25 @@
+# Proxy reverso com HTTPS automático (Let's Encrypt).
+# DOMAIN vem do .env.prod. Com DOMAIN=localhost o Caddy usa certificado interno (teste local).
+{$DOMAIN:localhost} {
+	encode gzip zstd
+
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		-Server
+	}
+
+	# API e health check do backend
+	handle /api/* {
+		reverse_proxy backend:5000
+	}
+	handle /health {
+		reverse_proxy backend:5000
+	}
+
+	# Todo o resto é o app (SPA)
+	handle {
+		reverse_proxy frontend:80
+	}
+}
