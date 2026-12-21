@@ -154,6 +154,18 @@ export function AuthProvider({ children }) {
     }
   };
 
+  /**
+   * Atualiza dados do usuário logado (ex.: nome após editar o perfil), em memória e no armazenamento local.
+   */
+  const updateUser = (changes) => {
+    setUser((prev) => {
+      if (!prev) return prev;
+      const next = { ...prev, ...changes };
+      localStorage.setItem('user', JSON.stringify(next));
+      return next;
+    });
+  };
+
   const value = {
     user,
     isLoading,
@@ -165,6 +177,7 @@ export function AuthProvider({ children }) {
     isAuthenticated,
     getUserType,
     changePassword,
+    updateUser,
   };
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

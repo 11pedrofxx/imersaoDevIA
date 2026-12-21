@@ -3,12 +3,12 @@ import { useAuth } from '../hooks/useAuth';
 import { Icon } from './Icon';
 import { initialsOf } from '../utils/initials';
 
-// Itens da navegação do aluno. Perfil ainda não tem tela (fase futura).
+// Itens da navegação do aluno.
 const NAV_ITEMS = [
   { label: 'Treinos', to: '/treinos', iconActive: 'home', iconIdle: 'dumbbell-secondary' },
   { label: 'Records', to: '/records', iconActive: 'trophy-accent', iconIdle: 'trophy-secondary' },
   { label: 'Personais', to: '/meus-personals', iconActive: 'users-accent', iconIdle: 'users-tertiary' },
-  { label: 'Perfil', to: null, iconActive: 'user-accent', iconIdle: 'user-tertiary' },
+  { label: 'Perfil', to: '/perfil', iconActive: 'user-accent', iconIdle: 'user-tertiary' },
 ];
 
 /**

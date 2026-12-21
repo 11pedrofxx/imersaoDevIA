@@ -44,6 +44,9 @@ app.use('/api/executions', executionRoutes);
 const recordRoutes = require('./routes/records');
 app.use('/api/records', recordRoutes);
 
+const userRoutes = require('./routes/users');
+app.use('/api/users', userRoutes);
+
 
 // 404 handler para API
 app.use('/api', (req, res) => {

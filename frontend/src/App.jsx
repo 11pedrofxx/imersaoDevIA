@@ -15,6 +15,7 @@ import WorkoutSummaryPage from './pages/WorkoutSummaryPage'
 import MyRecordsPage from './pages/MyRecordsPage'
 import HistoryPage from './pages/HistoryPage'
 import RecordDetailsPage from './pages/RecordDetailsPage'
+import ProfilePage from './pages/ProfilePage'
 
 function App() {
   return (
@@ -95,6 +96,15 @@ function App() {
             element={
               <ProtectedRoute requiredRole="student">
                 <RecordDetailsPage />
+              </ProtectedRoute>
+            }
+          />
+
+          <Route
+            path="/perfil"
+            element={
+              <ProtectedRoute requiredRole="student">
+                <ProfilePage />
               </ProtectedRoute>
             }
           />
