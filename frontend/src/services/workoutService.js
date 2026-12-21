@@ -38,6 +38,14 @@ class WorkoutService {
     return request(api.get(`/workouts/${id}`));
   }
 
+  /**
+   * Treinos ativos de um personal vinculado (aluno)
+   * @param {number} personalId
+   */
+  static listForStudent(personalId) {
+    return request(api.get(`/workouts/personal/${personalId}`));
+  }
+
   static create(data) {
     return request(api.post('/workouts', data));
   }

@@ -1,0 +1,191 @@
+import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
+import toast from 'react-hot-toast';
+import PersonalService from '../services/personalService';
+import WorkoutService from '../services/workoutService';
+import { useAuth } from '../hooks/useAuth';
+import { StudentShell } from '../components/StudentShell';
+import { Icon } from '../components/Icon';
+import { PERIOD_LABELS, formatDate } from '../constants/workout';
+
+function todayLabel() {
+  return new Date()
+    .toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'short' })
+    .replace(' de ', ' ');
+}
+
+/**
+ * Dashboard do aluno (Figma: "Aluno · Meus Treinos" e "Web · Aluno · Treinos").
+ * Dados reais: personais vinculados, treinos ativos e o próximo treino.
+ * Records, sequência e último treino entram na fase de execução (1.9+) e aparecem como "—".
+ */
+export default function StudentDashboardPage() {
+  const { user } = useAuth();
+  const [personals, setPersonals] = useState([]);
+  const [selectedId, setSelectedId] = useState(null);
+  const [workouts, setWorkouts] = useState([]);
+  const [nextWorkout, setNextWorkout] = useState(null);
+  const [isLoadingPersonals, setIsLoadingPersonals] = useState(true);
+  const [isLoadingWorkouts, setIsLoadingWorkouts] = useState(false);
+
+  useEffect(() => {
+    PersonalService.listMyPersonals()
+      .then((data) => {
+        setPersonals(data);
+        if (data.length > 0) setSelectedId(data[0].personal_id);
+      })
+      .catch((err) => toast.error(err.message))
+      .finally(() => setIsLoadingPersonals(false));
+  }, []);
+
+  useEffect(() => {
+    if (selectedId === null) return undefined;
+
+    let cancelled = false;
+    setIsLoadingWorkouts(true);
+    setNextWorkout(null);
+
+    WorkoutService.listForStudent(selectedId)
+      .then(async (list) => {
+        if (cancelled) return;
+        setWorkouts(list);
+        if (list.length > 0) {
+          const details = await WorkoutService.getById(list[0].id);
+          if (!cancelled) setNextWorkout(details);
+        }
+      })
+      .catch((err) => {
+        if (!cancelled) toast.error(err.message);
+      })
+      .finally(() => {
+        if (!cancelled) setIsLoadingWorkouts(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [selectedId]);
+
+  const firstName = user?.name?.split(' ')[0] ?? '';
+  const hasPersonals = personals.length > 0;
+
+  return (
+    <StudentShell>
+      <div className="ss-page">
+        <header className="ss-greeting">
+          <div>
+            <p className="ss-eyebrow">{todayLabel()}</p>
+            <h1 className="ss-title">Olá, {firstName}</h1>
+          </div>
+          <div className="ss-greeting__avatar">{user?.name?.[0]?.toUpperCase() ?? ''}</div>
+        </header>
+
+        <div className="ss-stats">
+          <div className="ss-stat">
+            <p className="ss-stat__value">{workouts.length}</p>
+            <p className="ss-stat__label">treinos ativos</p>
+          </div>
+          <div className="ss-stat">
+            <p className="ss-stat__value ss-stat__value--gold">—</p>
+            <p className="ss-stat__label">records</p>
+          </div>
+          <div className="ss-stat">
+            <p className="ss-stat__value ss-stat__value--accent">—</p>
+            <p className="ss-stat__label">sequência</p>
+          </div>
+          <div className="ss-stat">
+            <p className="ss-stat__value">—</p>
+            <p className="ss-stat__label">último treino</p>
+          </div>
+        </div>
+
+        {!isLoadingPersonals && !hasPersonals && (
+          <section className="mp-empty">
+            <div className="mp-empty__tile">
+              <Icon name="users" size={36} />
+            </div>
+            <h2 className="mp-empty__title">Nenhum personal ainda</h2>
+            <p className="mp-empty__text">Peça o código ao seu personal para começar a treinar.</p>
+            <Link to="/codigo-personal" className="button button--primary button--lg button--full-width">
+              Inserir código
+            </Link>
+          </section>
+        )}
+
+        {hasPersonals && (
+          <>
+            <section className="ss-section">
+              <p className="ss-label">Seus personais</p>
+              <div className="ss-chips">
+                {personals.map((personal) => (
+                  <button
+                    key={personal.personal_id}
+                    type="button"
+                    className={`ss-chip ${personal.personal_id === selectedId ? 'is-active' : ''}`}
+                    onClick={() => setSelectedId(personal.personal_id)}
+                  >
+                    {personal.name}
+                  </button>
+                ))}
+              </div>
+            </section>
+
+            <div className="ss-columns">
+              <section className="ss-list">
+                <div className="ss-list__head">
+                  <h2 className="ss-heading">Treinos ativos</h2>
+                </div>
+
+                {isLoadingWorkouts && <p className="vinc-status">Carregando…</p>}
+
+                {!isLoadingWorkouts && workouts.length === 0 && (
+                  <p className="empty-state">Nenhum treino disponível</p>
+                )}
+
+                {!isLoadingWorkouts &&
+                  workouts.map((workout) => (
+                    <Link key={workout.id} to={`/meus-treinos/${workout.id}`} className="ss-card">
+                      <div className="ss-card__top">
+                        <span className="tag">{PERIOD_LABELS[workout.period]}</span>
+                        <Icon name="more" size={20} />
+                      </div>
+                      <p className="ss-card__name">{workout.name}</p>
+                      <div className="ss-card__meta">
+                        <span>
+                          <Icon name="dumbbell-secondary" size={16} />
+                          {workout.exercise_count} exercícios
+                        </span>
+                        <span>
+                          <Icon name="calendar" size={16} />
+                          Atualizado {formatDate(workout.updated_at)}
+                        </span>
+                      </div>
+                    </Link>
+                  ))}
+              </section>
+
+              {nextWorkout && (
+                <aside className="ss-next">
+                  <p className="ss-label ss-label--accent">Próximo treino</p>
+                  <p className="ss-next__name">{nextWorkout.name}</p>
+                  <p className="ss-next__meta">{nextWorkout.exercises.length} exercícios</p>
+                  <ul className="ss-next__list">
+                    {nextWorkout.exercises.slice(0, 3).map((exercise) => (
+                      <li key={exercise.id}>
+                        <Icon name="check" size={14} />
+                        {exercise.name} · {exercise.min_series} × {exercise.min_reps}
+                      </li>
+                    ))}
+                  </ul>
+                  <button type="button" className="button button--primary button--lg button--full-width" disabled>
+                    Iniciar treino
+                  </button>
+                </aside>
+              )}
+            </div>
+          </>
+        )}
+      </div>
+    </StudentShell>
+  );
+}

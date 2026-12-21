@@ -1,4 +1,4 @@
-import { BrowserRouter as Router, Routes, Route, Navigate, Link } from 'react-router-dom'
+import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom'
 import { AuthProvider } from './context/AuthContext'
 import { ProtectedRoute } from './components/ProtectedRoute'
 import LoginPage from './pages/LoginPage'
@@ -8,6 +8,8 @@ import DashboardPage from './pages/DashboardPage'
 import CreateWorkoutPage from './pages/CreateWorkoutPage'
 import EditWorkoutPage from './pages/EditWorkoutPage'
 import MyPersonalsPage from './pages/MyPersonalsPage'
+import StudentDashboardPage from './pages/StudentDashboardPage'
+import StudentWorkoutPage from './pages/StudentWorkoutPage'
 
 function App() {
   return (
@@ -51,10 +53,16 @@ function App() {
             path="/treinos"
             element={
               <ProtectedRoute requiredRole="student">
-                <div>
-                  <p>Treinos do Aluno (em construção)</p>
-                  <Link to="/meus-personals">Meus personals</Link>
-                </div>
+                <StudentDashboardPage />
+              </ProtectedRoute>
+            }
+          />
+
+          <Route
+            path="/meus-treinos/:id"
+            element={
+              <ProtectedRoute requiredRole="student">
+                <StudentWorkoutPage />
               </ProtectedRoute>
             }
           />
