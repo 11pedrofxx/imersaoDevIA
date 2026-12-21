@@ -615,6 +615,41 @@
 
 ---
 
+## 17. UC017: Acompanhar Evolução e Relatórios
+
+> **Proposta UX/UI (fase 2.2): sem frame no Figma, depende de aprovação.**
+
+**Atores:** Aluno (própria evolução) e Personal Trainer (alunos vinculados)
+
+**Precondições:**
+- Usuário está autenticado
+- Personal: tem alunos vinculados (sem alunos, vê um estado vazio)
+
+**Fluxo Principal (Aluno):**
+1. Aluno abre "Ver evolução" na tela de Records (ou vê sequência e último treino no dashboard)
+2. Escolhe o período: 7, 30 ou 90 dias
+3. Sistema mostra treinos concluídos, tempo total, volume levantado (carga × repetições), records batidos, sequência de semanas e último treino
+4. Sistema mostra o gráfico de treinos por semana (12 semanas)
+5. Aluno escolhe um exercício e vê a progressão da carga máxima por treino (últimos 30 treinos) e a variação desde o primeiro registro
+
+**Fluxo Principal (Personal):**
+1. Personal abre "Relatórios" no menu
+2. Escolhe o período (7, 30 ou 90 dias)
+3. Sistema mostra alunos ativos (com treino no período / vinculados), treinos concluídos, duração média, volume total e treinos por semana de todos os alunos
+4. Sistema lista os alunos, do mais atrasado ao mais em dia, com treinos, último treino, sequência e situação
+5. Personal abre um aluno e vê o mesmo relatório de evolução, só com os treinos deste personal
+
+**Regras:**
+- Só treinos finalizados contam
+- Sequência: semanas consecutivas (segunda a domingo) com ao menos um treino; a semana atual ainda sem treino não quebra a sequência
+- Situação: **Em dia** (último treino há até 7 dias), **Atenção** (8 a 14 dias), **Parado** (mais de 14 dias ou nunca treinou)
+- Personal só acessa alunos vinculados a ele (outro aluno: 404)
+
+**Pós-condições:**
+- Nenhum dado é alterado (somente leitura)
+
+---
+
 ## Resumo de Atores
 
 | Ator | Descrição |
@@ -639,6 +674,7 @@
 - ✅ UC014: Logout
 - ✅ UC015: Recuperar Senha
 - ✅ UC016: Receber Notificações
+- ✅ UC017: Acompanhar Relatórios dos Alunos
 
 ### Aluno
 - ✅ UC002: Registrar (com Google + Redirect para Código)
@@ -651,6 +687,7 @@
 - ✅ UC014: Logout
 - ✅ UC015: Recuperar Senha
 - ✅ UC016: Receber Notificações
+- ✅ UC017: Acompanhar Evolução
 
 ---
 

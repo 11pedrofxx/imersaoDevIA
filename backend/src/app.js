@@ -53,6 +53,9 @@ app.use('/api/records', recordRoutes);
 const userRoutes = require('./routes/users');
 app.use('/api/users', userRoutes);
 
+const reportRoutes = require('./routes/reports');
+app.use('/api/reports', reportRoutes);
+
 const notificationRoutes = require('./routes/notifications');
 app.use('/api/notifications', notificationRoutes);
 

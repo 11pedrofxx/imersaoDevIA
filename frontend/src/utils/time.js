@@ -19,3 +19,17 @@ export function timeAgo(value, now = new Date()) {
 
   return date.toLocaleDateString('pt-BR');
 }
+
+/** "hoje", "ontem", "há 5 dias" a partir de uma quantidade de dias (null = "—"). */
+export function daysAgoLabel(days) {
+  if (days === null || days === undefined) return '—';
+  if (days === 0) return 'hoje';
+  if (days === 1) return 'ontem';
+  return `há ${days} dias`;
+}
+
+/** '2026-12-14' -> '14/12' */
+export function shortWeekLabel(weekStart) {
+  const [, month, day] = weekStart.split('-');
+  return `${day}/${month}`;
+}

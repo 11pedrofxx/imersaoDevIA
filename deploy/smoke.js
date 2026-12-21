@@ -132,6 +132,15 @@ async function main() {
   r = await call('GET', '/api/notifications/unread-count', studentToken);
   check('aluno recebeu aviso de novo treino', r.status === 200 && r.body.data?.unread_count >= 1, `${r.status} ${r.body.data?.unread_count}`);
 
+  r = await call('GET', '/api/reports/student/summary?days=30', studentToken);
+  check('relatório de evolução do aluno', r.status === 200 && r.body.data?.workouts === 1 && r.body.data.weeks?.length === 12, `${r.status}`);
+
+  r = await call('GET', '/api/reports/personal/overview?days=30', personalToken);
+  check('relatório do personal com o aluno e o treino', r.status === 200 && r.body.data?.students_total >= 1 && r.body.data.workouts >= 1, `${r.status}`);
+
+  r = await call('GET', '/api/reports/personal/overview', studentToken);
+  check('aluno não acessa relatório do personal', r.status === 401 || r.status === 403, `${r.status}`);
+
   r = await call('POST', '/api/auth/forgot-password', null, { email: `smoke-inexistente-${stamp}@example.com` });
   check('recuperação de senha responde sem revelar se a conta existe', r.status === 200, `${r.status}`);
 

@@ -1,0 +1,342 @@
+/* Relatórios e evolução (fase 2.2): gráficos, tiles, tabela de alunos e situação */
+
+.rep-page {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.rep-page--personal {
+  max-width: 1000px;
+}
+
+.rep-lead {
+  font-size: 13px;
+  color: var(--color-text-secondary);
+  margin: 0;
+}
+
+.rep-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  align-self: flex-start;
+  color: var(--color-text-secondary);
+  font: 600 13px var(--font-family);
+  text-decoration: none;
+}
+
+.rep-report {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.rep-chips {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+/* Tiles de números */
+.rep-tiles {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+@media (min-width: 700px) {
+  .rep-tiles {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .rep-tiles--four {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.rep-tile {
+  padding: 12px;
+  background: var(--color-background-secondary);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+}
+
+.rep-tile__value {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 22px;
+  line-height: 1.1;
+  letter-spacing: -0.01em;
+  margin: 0;
+}
+
+.rep-tile__value--accent {
+  color: var(--color-primary);
+}
+
+.rep-tile__value--gold {
+  color: #ffc94d;
+}
+
+.rep-tile__of {
+  font-size: 14px;
+  color: var(--color-text-tertiary);
+}
+
+.rep-tile__label {
+  font-size: 13px;
+  color: var(--color-text-secondary);
+  margin: 2px 0 0;
+}
+
+/* Painéis de gráfico */
+.rep-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+  background: var(--color-background-secondary);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+}
+
+.rep-panel--table {
+  padding: 6px 8px;
+}
+
+.rep-panel__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.rep-panel__head small {
+  font-size: 12px;
+  color: var(--color-text-tertiary);
+}
+
+.rep-panel__title {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 18px;
+  margin: 0;
+}
+
+.rep-bars {
+  display: flex;
+  align-items: flex-end;
+  gap: 4px;
+  height: 104px;
+  padding-top: 18px;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.rep-bar {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  background: var(--color-background-elevated);
+  border-radius: 4px 4px 0 0;
+}
+
+.rep-bar.is-last {
+  background: var(--color-primary);
+}
+
+.rep-bar.is-empty {
+  opacity: 0.5;
+}
+
+.rep-bar__value {
+  position: absolute;
+  top: -16px;
+  left: 0;
+  right: 0;
+  text-align: center;
+  font: 600 10px var(--font-family);
+  color: var(--color-text-secondary);
+}
+
+.rep-axis {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 6px;
+  font-size: 12px;
+  color: var(--color-text-tertiary);
+}
+
+.rep-axis span:last-child {
+  color: var(--color-text-secondary);
+}
+
+/* Progressão */
+.rep-select select {
+  width: 100%;
+  height: 44px;
+  padding: 0 14px;
+  background: var(--color-background-elevated);
+  color: var(--color-text-primary);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  font: 600 14px var(--font-family);
+}
+
+.rep-select select:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+.rep-line svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.rep-line__base {
+  stroke: var(--color-border);
+}
+
+.rep-line__path {
+  fill: none;
+  stroke: var(--color-primary);
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.rep-line__dot {
+  fill: var(--color-primary);
+}
+
+.rep-line__dot.is-last {
+  stroke: var(--color-background);
+  stroke-width: 2;
+}
+
+.rep-caption {
+  font-size: 13px;
+  color: var(--color-text-secondary);
+  margin: 0;
+}
+
+.rep-up {
+  color: var(--color-primary);
+}
+
+/* Situação do aluno */
+.rep-pill {
+  display: inline-block;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font: 600 11px/1.3 var(--font-family);
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+
+.rep-pill--ok {
+  background: #c8f5601f;
+  color: var(--color-primary);
+}
+
+.rep-pill--warn {
+  background: #ffc94d24;
+  color: #ffc94d;
+}
+
+.rep-pill--bad {
+  background: #ff5a5f22;
+  color: var(--color-error);
+}
+
+/* Tabela de alunos */
+.rep-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.rep-table th {
+  padding: 10px;
+  text-align: left;
+  font: 600 11px var(--font-family);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-text-tertiary);
+}
+
+.rep-table td {
+  padding: 12px 10px;
+  border-top: 1px solid var(--color-border);
+  color: var(--color-text-secondary);
+}
+
+.rep-table tbody tr {
+  cursor: pointer;
+}
+
+.rep-table tbody tr:hover {
+  background: var(--color-background-elevated);
+}
+
+.rep-student {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--color-text-primary);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.rep-avatar {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 30px;
+  height: 30px;
+  border-radius: 999px;
+  background: #c8f5601f;
+  color: var(--color-primary);
+  font: 700 11px var(--font-display);
+}
+
+/* Celular: cada aluno vira um cartão */
+@media (max-width: 640px) {
+  .rep-table thead {
+    display: none;
+  }
+
+  .rep-table,
+  .rep-table tbody,
+  .rep-table tr,
+  .rep-table td {
+    display: block;
+  }
+
+  .rep-table tr {
+    padding: 12px 8px;
+    border-top: 1px solid var(--color-border);
+  }
+
+  .rep-table tr:first-child {
+    border-top: 0;
+  }
+
+  .rep-table td {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 4px 6px;
+    border: 0;
+  }
+
+  .rep-table td::before {
+    content: attr(data-label);
+    color: var(--color-text-tertiary);
+  }
+
+  .rep-table td:first-child::before {
+    display: none;
+  }
+}

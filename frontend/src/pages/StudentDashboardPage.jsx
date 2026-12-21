@@ -4,6 +4,8 @@ import toast from 'react-hot-toast';
 import PersonalService from '../services/personalService';
 import WorkoutService from '../services/workoutService';
 import { RecordService } from '../services/executionService';
+import ReportService from '../services/reportService';
+import { daysAgoLabel } from '../utils/time';
 import { useAuth } from '../hooks/useAuth';
 import { StudentShell } from '../components/StudentShell';
 import { Icon } from '../components/Icon';
@@ -76,7 +78,7 @@ function NextWorkoutCard({ workout }) {
 /**
  * Dashboard do aluno (Figma: "Aluno · Meus Treinos" e "Web · Aluno · Treinos").
  * Dados reais: personais vinculados, treinos ativos e o próximo treino.
- * Records, sequência e último treino entram na fase de execução (1.9+) e aparecem como "—".
+ * Records, sequência e último treino vêm dos relatórios (2.2); "—" enquanto carregam.
  */
 export default function StudentDashboardPage() {
   const { user } = useAuth();
@@ -87,6 +89,13 @@ export default function StudentDashboardPage() {
   const [isLoadingPersonals, setIsLoadingPersonals] = useState(true);
   const [isLoadingWorkouts, setIsLoadingWorkouts] = useState(false);
   const [recordCount, setRecordCount] = useState(null);
+  const [report, setReport] = useState(null);
+
+  useEffect(() => {
+    ReportService.studentSummary(30)
+      .then(setReport)
+      .catch(() => setReport(null));
+  }, []);
 
   useEffect(() => {
     RecordService.list()
@@ -159,11 +168,11 @@ export default function StudentDashboardPage() {
             <p className="ss-stat__label">records</p>
           </div>
           <div className="ss-stat">
-            <p className="ss-stat__value ss-stat__value--accent">—</p>
+            <p className="ss-stat__value ss-stat__value--accent">{report ? `${report.streak_weeks} sem` : '—'}</p>
             <p className="ss-stat__label">sequência</p>
           </div>
           <div className="ss-stat">
-            <p className="ss-stat__value">—</p>
+            <p className="ss-stat__value">{report ? daysAgoLabel(report.days_since_last) : '—'}</p>
             <p className="ss-stat__label">último treino</p>
           </div>
         </div>

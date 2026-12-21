@@ -68,6 +68,10 @@ export default function MyRecordsPage() {
           <Icon name="clock" size={16} />
           Ver histórico de treinos
         </Link>
+        <Link to="/evolucao" className="rec-history-link">
+          <Icon name="chart" size={16} />
+          Ver evolução
+        </Link>
 
         {records.length > 0 && (
           <div className="rec-filters" role="group" aria-label="Filtrar por personal">

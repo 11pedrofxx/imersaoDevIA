@@ -1,4 +1,4 @@
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
 import { Icon } from './Icon';
 import { NotificationBell } from './NotificationBell';
@@ -6,7 +6,8 @@ import { NotificationBell } from './NotificationBell';
 // Itens do design: só "Treinos" existe hoje; os demais chegam nas fases 1.5 e 1.11
 const NAV_ITEMS = [
   { label: 'Alunos', icon: 'users', to: null },
-  { label: 'Treinos', icon: 'dumbbell-nav', to: '/dashboard' },
+  { label: 'Treinos', icon: 'dumbbell-nav', to: '/dashboard', match: ['/dashboard', '/treinos'] },
+  { label: 'Relatórios', icon: 'chart', iconActive: 'chart-accent', to: '/relatorios', match: ['/relatorios'] },
   { label: 'Códigos', icon: 'hash', to: null },
   { label: 'Perfil', icon: 'user', to: null },
 ];
@@ -32,6 +33,8 @@ function initialsOf(name = '') {
 export function AppShell({ eyebrow, title, search, actions, children }) {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
+  const { pathname } = useLocation();
+  const isActive = (item) => item.match.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`));
 
   const handleLogout = async () => {
     await logout();
@@ -53,8 +56,13 @@ export function AppShell({ eyebrow, title, search, actions, children }) {
         <nav className="shell__nav" aria-label="Principal">
           {NAV_ITEMS.map((item) =>
             item.to ? (
-              <Link key={item.label} to={item.to} className="nav-item nav-item--active">
-                <Icon name={item.icon} size={20} />
+              <Link
+                key={item.label}
+                to={item.to}
+                className={`nav-item${isActive(item) ? ' nav-item--active' : ''}`}
+                aria-current={isActive(item) ? 'page' : undefined}
+              >
+                <Icon name={isActive(item) && item.iconActive ? item.iconActive : item.icon} size={20} />
                 {item.label}
               </Link>
             ) : (
