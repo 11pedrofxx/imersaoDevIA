@@ -1,16 +1,16 @@
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useWorkout } from '../hooks/useWorkout';
+import { AppShell } from '../components/AppShell';
 import { WorkoutForm } from '../components/WorkoutForm';
 import { ExerciseForm } from '../components/ExerciseForm';
 import { ExerciseList } from '../components/ExerciseList';
-import { AppHeader } from '../components/AppHeader';
+import { ExerciseLibrary } from '../components/ExerciseLibrary';
 import { Button } from '../components/Button';
-import { Card, CardHeader, CardBody, CardFooter } from '../components/Card';
-import { STATUS_LABELS } from '../components/WorkoutCard';
+import { DEFAULT_EXERCISE_REPS, DEFAULT_EXERCISE_SERIES } from '../data/exerciseLibrary';
 
 /**
- * Editar treino: dados gerais, status, exclusão e lista de exercícios
+ * Editar treino: informações, exercícios e biblioteca
  */
 export default function EditWorkoutPage() {
   const { id } = useParams();
@@ -31,37 +31,32 @@ export default function EditWorkoutPage() {
   const [actionError, setActionError] = useState('');
   const [showAddExercise, setShowAddExercise] = useState(false);
   const [statusBusy, setStatusBusy] = useState(false);
+  const [libraryBusy, setLibraryBusy] = useState(false);
 
   if (isLoading) {
     return (
-      <div className="app-page">
-        <AppHeader />
-        <main className="app-main">
-          <div className="loading">Carregando treino...</div>
-        </main>
-      </div>
+      <AppShell eyebrow="Treinos / Editar" title="Carregando...">
+        <div className="loading">Carregando treino...</div>
+      </AppShell>
     );
   }
 
   if (error || !workout) {
     return (
-      <div className="app-page">
-        <AppHeader />
-        <main className="app-main app-main--narrow">
-          <Link to="/dashboard" className="back-link">
-            ← Voltar
-          </Link>
-          <div className="alert alert--error">{error || 'Treino não encontrado'}</div>
-        </main>
-      </div>
+      <AppShell eyebrow="Treinos" title="Treino não encontrado">
+        <div className="alert alert--error">{error || 'Treino não encontrado'}</div>
+        <Link to="/dashboard" className="button button--outline button--sm">
+          Voltar para treinos
+        </Link>
+      </AppShell>
     );
   }
 
   const isArchived = workout.status === 'archived';
 
-  // Formulários e lista mostram o próprio erro; só status e exclusão usam o topo da página
   const handleSaveWorkout = async (payload) => {
     setSaved(false);
+    setActionError('');
     await updateWorkout(payload);
     setSaved(true);
   };
@@ -90,95 +85,106 @@ export default function EditWorkoutPage() {
     }
   };
 
+  const handleLibraryAdd = async (name) => {
+    setActionError('');
+    setLibraryBusy(true);
+    try {
+      await addExercise({
+        name,
+        min_series: DEFAULT_EXERCISE_SERIES,
+        min_reps: DEFAULT_EXERCISE_REPS,
+      });
+    } catch (err) {
+      setActionError(err.message);
+    } finally {
+      setLibraryBusy(false);
+    }
+  };
+
   return (
-    <div className="app-page">
-      <AppHeader />
+    <AppShell
+      eyebrow="Treinos / Editar"
+      title={workout.name}
+      actions={
+        <>
+          <Link to="/dashboard" className="button button--ghost">
+            Cancelar
+          </Link>
+          <button type="submit" form="workout-form" className="button button--primary">
+            Salvar treino
+          </button>
+        </>
+      }
+    >
+      {actionError && <div className="alert alert--error">{actionError}</div>}
 
-      <main className="app-main">
-        <Link to="/dashboard" className="back-link">
-          ← Voltar
-        </Link>
+      <div className="editor">
+        <section className="panel">
+          <h2 className="panel__title">Informações</h2>
 
-        <div className="page-title-row">
-          <h1 className="page-title">{workout.name}</h1>
-          <span className={`badge badge--${workout.status}`}>{STATUS_LABELS[workout.status]}</span>
-        </div>
+          <WorkoutForm
+            id="workout-form"
+            initialValues={{
+              name: workout.name,
+              period: workout.period,
+              description: workout.description || '',
+            }}
+            onSubmit={handleSaveWorkout}
+          />
 
-        {actionError && <div className="alert alert--error">{actionError}</div>}
-        {saved && <div className="alert alert--success">Treino salvo.</div>}
+          {saved && <p className="form-success">Treino salvo.</p>}
 
-        <div className="edit-layout">
-          <Card>
-            <CardHeader title="Dados do treino" />
-            <CardBody>
-              <WorkoutForm
-                initialValues={{
-                  name: workout.name,
-                  period: workout.period,
-                  description: workout.description || '',
-                }}
-                submitLabel="Salvar treino"
-                onSubmit={handleSaveWorkout}
-              />
-            </CardBody>
-            <CardFooter>
-              <div className="danger-zone">
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  disabled={statusBusy}
-                  loading={statusBusy}
-                  onClick={handleToggleArchive}
-                >
-                  {isArchived ? 'Reativar treino' : 'Arquivar treino'}
-                </Button>
-                <Button variant="danger" size="sm" onClick={handleDeleteWorkout}>
-                  Excluir treino
-                </Button>
-              </div>
-            </CardFooter>
-          </Card>
+          <div className="panel__footer">
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={statusBusy}
+              loading={statusBusy}
+              onClick={handleToggleArchive}
+            >
+              {isArchived ? 'Reativar treino' : 'Arquivar treino'}
+            </Button>
+            <Button size="sm" variant="danger" onClick={handleDeleteWorkout}>
+              Excluir treino
+            </Button>
+          </div>
+        </section>
 
-          <Card>
-            <CardHeader
-              title="Exercícios"
-              subtitle={`${workout.exercises.length} ${workout.exercises.length === 1 ? 'exercício' : 'exercícios'}`}
+        <section className="panel">
+          <div className="panel__header">
+            <h2 className="section-title">Exercícios ({workout.exercises.length})</h2>
+          </div>
+
+          <ExerciseList
+            exercises={workout.exercises}
+            onUpdate={updateExercise}
+            onDelete={removeExercise}
+          />
+
+          {showAddExercise ? (
+            <ExerciseForm
+              initialValues={{
+                name: '',
+                min_series: String(DEFAULT_EXERCISE_SERIES),
+                min_reps: String(DEFAULT_EXERCISE_REPS),
+                notes: '',
+              }}
+              submitLabel="Adicionar"
+              onCancel={() => setShowAddExercise(false)}
+              onSubmit={async (payload) => {
+                await addExercise(payload);
+                setShowAddExercise(false);
+              }}
             />
-            <CardBody>
-              <ExerciseList
-                exercises={workout.exercises}
-                onUpdate={updateExercise}
-                onDelete={removeExercise}
-              />
+          ) : (
+            <button type="button" className="add-exercise-btn" onClick={() => setShowAddExercise(true)}>
+              + Adicionar exercício em branco
+            </button>
+          )}
+        </section>
 
-              {showAddExercise ? (
-                <div className="exercise-item exercise-item--new">
-                  <h3 className="exercise-item__name">Novo exercício</h3>
-                  <ExerciseForm
-                    initialValues={{
-                      name: '',
-                      min_series: '3',
-                      min_reps: '10',
-                      notes: '',
-                      order: '',
-                    }}
-                    submitLabel="Adicionar exercício"
-                    onCancel={() => setShowAddExercise(false)}
-                    onSubmit={async (payload) => {
-                      await addExercise(payload);
-                      setShowAddExercise(false);
-                    }}
-                  />
-                </div>
-              ) : (
-                <Button variant="outline" onClick={() => setShowAddExercise(true)}>
-                  + Adicionar exercício
-                </Button>
-              )}
-            </CardBody>
-          </Card>
-        </div>
-      </main>
-    </div>
+        <ExerciseLibrary onAdd={handleLibraryAdd} busy={libraryBusy} />
+      </div>
+    </AppShell>
   );
 }

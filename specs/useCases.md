@@ -1,5 +1,12 @@
 # Casos de Uso - Academia Training App
 
+## 🥇 Regra de Ouro de Interface
+
+- 🎨 **Toda tela deve seguir fielmente o design do Figma** (arquivo `R8pdk6BolGnxQlTGsiUZUk`, página "App – Telas").
+- 🚫 **Não inventar telas, seções, campos, botões, abas ou fluxos** que não existam no Figma.
+- ❓ Se um caso de uso exigir algo que o Figma não mostra, **perguntar antes de implementar**, em vez de criar a tela por conta própria.
+- 🔁 Quando o caso de uso e o Figma divergirem, registrar a divergência e decidir com o time antes de codificar.
+
 ## 📌 Notas Importantes da v1.1
 
 ### Autenticação com Google

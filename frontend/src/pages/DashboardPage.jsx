@@ -1,16 +1,12 @@
-import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { useMemo, useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
 import { useWorkouts } from '../hooks/useWorkouts';
 import WorkoutService from '../services/workoutService';
-import { WorkoutCard } from '../components/WorkoutCard';
-import { AppHeader } from '../components/AppHeader';
+import { AppShell } from '../components/AppShell';
+import { WorkoutRow } from '../components/WorkoutRow';
+import { Icon } from '../components/Icon';
 import { Button } from '../components/Button';
-
-const TABS = [
-  { value: 'active', label: 'Ativos' },
-  { value: 'inactive', label: 'Inativos' },
-  { value: 'archived', label: 'Arquivados' },
-];
+import { STATUS_TABS } from '../constants/workout';
 
 const EMPTY_MESSAGES = {
   active: 'Nenhum treino ativo. Crie o primeiro!',
@@ -19,13 +15,29 @@ const EMPTY_MESSAGES = {
 };
 
 /**
- * Dashboard do personal: lista de treinos por status
+ * Lista de treinos do personal, com abas por status e busca
  */
 export default function DashboardPage() {
+  const navigate = useNavigate();
+  // Busca todos uma vez: contagens das abas e filtros são feitos no cliente
+  const { workouts, isLoading, error, reload } = useWorkouts(null);
   const [tab, setTab] = useState('active');
-  const { workouts, isLoading, error, reload } = useWorkouts(tab);
+  const [query, setQuery] = useState('');
   const [busy, setBusy] = useState(false);
   const [actionError, setActionError] = useState('');
+
+  const counts = useMemo(() => {
+    const result = { active: 0, inactive: 0, archived: 0 };
+    workouts.forEach((workout) => {
+      result[workout.status] += 1;
+    });
+    return result;
+  }, [workouts]);
+
+  const term = query.trim().toLowerCase();
+  const visible = workouts.filter(
+    (workout) => workout.status === tab && (!term || workout.name.toLowerCase().includes(term))
+  );
 
   const runAction = async (action) => {
     setActionError('');
@@ -51,60 +63,89 @@ export default function DashboardPage() {
     return runAction(() => WorkoutService.remove(workout.id));
   };
 
+  const search = (
+    <label className="search">
+      <Icon name="search" size={16} />
+      <span className="sr-only">Buscar treinos</span>
+      <input
+        type="search"
+        placeholder="Buscar…"
+        value={query}
+        onChange={(event) => setQuery(event.target.value)}
+      />
+    </label>
+  );
+
   return (
-    <div className="app-page">
-      <AppHeader />
-
-      <main className="app-main">
-        <div className="page-title-row">
-          <h1 className="page-title">Meus Treinos</h1>
-          <Link to="/treinos/novo" className="button button--primary button--md">
-            + Novo Treino
-          </Link>
-        </div>
-
-        <nav className="tabs" aria-label="Filtrar por status">
-          {TABS.map((item) => (
+    <AppShell eyebrow="Biblioteca do personal" title="Treinos" search={search}>
+      <div className="toolbar">
+        <div className="chips" role="group" aria-label="Filtrar por status">
+          {STATUS_TABS.map((item) => (
             <button
               key={item.value}
               type="button"
-              className={`tab ${tab === item.value ? 'tab--active' : ''}`}
-              onClick={() => setTab(item.value)}
+              className={`chip ${tab === item.value ? 'chip--active' : ''}`}
               aria-pressed={tab === item.value}
+              onClick={() => setTab(item.value)}
             >
-              {item.label}
+              {item.label} · {counts[item.value]}
             </button>
           ))}
-        </nav>
+        </div>
 
-        {actionError && <div className="alert alert--error">{actionError}</div>}
+        <Link to="/treinos/novo" className="button button--primary">
+          Criar treino
+        </Link>
+      </div>
 
-        {isLoading && <div className="loading">Carregando treinos...</div>}
+      {actionError && <div className="alert alert--error">{actionError}</div>}
 
-        {!isLoading && error && (
-          <div className="alert alert--error">
-            {error} <Button size="sm" variant="outline" onClick={reload}>Tentar de novo</Button>
+      {isLoading && <div className="loading">Carregando treinos...</div>}
+
+      {!isLoading && error && (
+        <div className="alert alert--error">
+          {error}{' '}
+          <Button size="sm" variant="outline" onClick={reload}>
+            Tentar de novo
+          </Button>
+        </div>
+      )}
+
+      {!isLoading && !error && visible.length === 0 && (
+        <p className="empty-state">{term ? 'Nenhum treino encontrado para a busca.' : EMPTY_MESSAGES[tab]}</p>
+      )}
+
+      {!isLoading && !error && visible.length > 0 && (
+        <div className="wtable">
+          <div className="wtable__scroll">
+            <div className="wtable__inner">
+              <div className="wtable__head" role="row">
+                <span>Treino</span>
+                <span>Período</span>
+                <span>Exercícios</span>
+                <span>Alunos</span>
+                <span>Atualizado</span>
+                <span />
+              </div>
+
+              {visible.map((workout) => (
+                <WorkoutRow
+                  key={workout.id}
+                  workout={workout}
+                  onEdit={() => navigate(`/treinos/${workout.id}`)}
+                  onArchiveToggle={() => !busy && handleArchiveToggle(workout)}
+                  onDelete={() => !busy && handleDelete(workout)}
+                />
+              ))}
+            </div>
           </div>
-        )}
+        </div>
+      )}
 
-        {!isLoading && !error && workouts.length === 0 && (
-          <p className="empty-state">{EMPTY_MESSAGES[tab]}</p>
-        )}
-
-        {!isLoading && !error && workouts.length > 0 && (
-          <div className="workout-grid">
-            {workouts.map((workout) => (
-              <WorkoutCard
-                key={workout.id}
-                workout={workout}
-                busy={busy}
-                onArchiveToggle={handleArchiveToggle}
-                onDelete={handleDelete}
-              />
-            ))}
-          </div>
-        )}
-      </main>
-    </div>
+      <div className="info-banner">
+        <Icon name="eye-info" size={16} />
+        <span>Treinos arquivados somem para os alunos, mas o histórico de execuções é mantido.</span>
+      </div>
+    </AppShell>
   );
 }

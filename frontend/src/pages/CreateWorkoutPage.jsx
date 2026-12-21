@@ -1,12 +1,12 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import WorkoutService from '../services/workoutService';
+import { AppShell } from '../components/AppShell';
 import { WorkoutForm } from '../components/WorkoutForm';
-import { AppHeader } from '../components/AppHeader';
-import { Card, CardBody } from '../components/Card';
 
 /**
- * Criar treino. Após criar, segue para a tela de edição para adicionar exercícios.
+ * Criar treino. Depois de criar, segue para a edição para adicionar exercícios
+ * (a API cria o treino e os exercícios em chamadas separadas).
  */
 export default function CreateWorkoutPage() {
   const navigate = useNavigate();
@@ -24,29 +24,37 @@ export default function CreateWorkoutPage() {
   };
 
   return (
-    <div className="app-page">
-      <AppHeader />
+    <AppShell
+      eyebrow="Treinos / Criar"
+      title="Novo treino"
+      actions={
+        <>
+          <Link to="/dashboard" className="button button--ghost">
+            Cancelar
+          </Link>
+          <button type="submit" form="workout-form" className="button button--primary">
+            Criar treino
+          </button>
+        </>
+      }
+    >
+      {pageError && <div className="alert alert--error">{pageError}</div>}
 
-      <main className="app-main app-main--narrow">
-        <Link to="/dashboard" className="back-link">
-          ← Voltar
-        </Link>
+      <div className="editor editor--two">
+        <section className="panel">
+          <h2 className="panel__title">Informações</h2>
+          <WorkoutForm
+            id="workout-form"
+            initialValues={{ name: '', period: 'week', description: '' }}
+            onSubmit={handleCreate}
+          />
+        </section>
 
-        <h1 className="page-title">Novo Treino</h1>
-
-        <Card>
-          <CardBody>
-            {pageError && <div className="alert alert--error">{pageError}</div>}
-
-            <WorkoutForm
-              initialValues={{ name: '', period: 'week', description: '' }}
-              submitLabel="Criar treino"
-              onSubmit={handleCreate}
-              onCancel={() => navigate('/dashboard')}
-            />
-          </CardBody>
-        </Card>
-      </main>
-    </div>
+        <section className="panel">
+          <h2 className="section-title">Exercícios</h2>
+          <p className="empty-state">Crie o treino para começar a adicionar exercícios.</p>
+        </section>
+      </div>
+    </AppShell>
   );
 }
