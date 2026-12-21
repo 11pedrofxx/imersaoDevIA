@@ -5,6 +5,7 @@ import { Link } from 'react-router-dom';
 import { StudentShell } from '../components/StudentShell';
 import { Icon } from '../components/Icon';
 import { RecordCard } from '../components/RecordCard';
+import { RecordChart } from '../components/RecordChart';
 import { formatDate, formatKg } from '../constants/workout';
 import '../styles/execution.css';
 
@@ -58,15 +59,6 @@ export default function MyRecordsPage() {
     };
   }, [top?.exercise_id]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Tentativas em ordem cronológica, últimas 10
-  const attempts = useMemo(
-    () => (highlight ? [...highlight.attempts].reverse() : []),
-    [highlight]
-  );
-  const maxLoad = Math.max(1, ...attempts.map((a) => Number(a.load ?? 0)));
-  // Sempre 10 posições, como no Figma: as que faltam ficam vazias à esquerda
-  const slots = Array.from({ length: 10 }, (_, i) => attempts[i - (10 - attempts.length)] ?? null);
-
   return (
     <StudentShell>
       <div className="ss-page rec-page">
@@ -99,7 +91,7 @@ export default function MyRecordsPage() {
         )}
 
         {top && (
-          <section className="rec-highlight" aria-label={`Destaque: ${top.exercise_name}`}>
+          <Link to={`/records/${top.exercise_id}`} className="rec-highlight" aria-label={`Ver detalhes: ${top.exercise_name}`}>
             <div className="rec-highlight__top">
               <p className="rec-highlight__name">{top.exercise_name}</p>
               <span className="exec-tag exec-tag--gold">Record</span>
@@ -110,38 +102,23 @@ export default function MyRecordsPage() {
               <small>× {top.best_reps} reps</small>
             </p>
 
-            {attempts.length > 0 && (
-              <div className="rec-chart" role="img" aria-label="Progressão das últimas tentativas">
-                {slots.map((a, i) => {
-                  if (!a) return <span key={`empty-${i}`} className="rec-chart__bar is-empty" />;
-                  const load = Number(a.load ?? 0);
-                  const isLastBar = a === attempts[attempts.length - 1];
-                  return (
-                    <span
-                      key={a.id}
-                      className={`rec-chart__bar ${isLastBar ? 'is-last' : ''}`}
-                      style={{ height: `${Math.max(12, (load / maxLoad) * 100)}%` }}
-                      title={`${formatKg(load)} · ${formatDate(a.executed_at)}`}
-                    />
-                  );
-                })}
-              </div>
-            )}
+            {highlight?.attempts.length > 0 && <RecordChart attempts={highlight.attempts} />}
 
-            {attempts.length > 0 && (
+            {highlight?.attempts.length > 0 && (
               <div className="rec-axis">
-                <span>{formatDate(attempts[0].executed_at).slice(0, 5)}</span>
+                <span>{formatDate([...highlight.attempts].reverse()[0].executed_at).slice(0, 5)}</span>
                 <span>
-                  {formatDate(attempts[attempts.length - 1].executed_at).slice(0, 5)} ·{' '}
-                  {formatKg(attempts[attempts.length - 1].load)}
+                  {formatDate(highlight.attempts[0].executed_at).slice(0, 5)} · {formatKg(highlight.attempts[0].load)}
                 </span>
               </div>
             )}
-          </section>
+          </Link>
         )}
 
         {visible.slice(1).map((record) => (
           <RecordCard
+            as={Link}
+            to={`/records/${record.exercise_id}`}
             key={record.exercise_id}
             exercise={record.exercise_name}
             detail={`${formatDate(record.record_date)} · ${record.personal_name}`}
