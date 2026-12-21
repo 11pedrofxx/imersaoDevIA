@@ -181,7 +181,9 @@ export default function StudentDashboardPage() {
                     {nextWorkout.exercises.slice(0, 3).map((exercise) => (
                       <li key={exercise.id}>
                         <Icon name="check" size={14} />
-                        {exercise.name} · {exercise.min_series} × {exercise.min_reps}
+                        {exercise.type === 'cardio'
+                          ? `${exercise.name} · ${exercise.duration_min} min`
+                          : `${exercise.name} · ${exercise.min_series} × ${exercise.min_reps}`}
                       </li>
                     ))}
                   </ul>

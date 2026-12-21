@@ -28,3 +28,31 @@ export function formatDurationMinutes(seconds) {
   if (total < 60) return `${total} min`;
   return `${Math.floor(total / 60)} h ${String(total % 60).padStart(2, '0')} min`;
 }
+
+/** Momento do cardio no treino */
+export const CARDIO_MOMENT_LABELS = {
+  warmup: 'Aquecimento',
+  post_workout: 'Pós-treino',
+  separate_session: 'Sessão separada',
+};
+
+export const CARDIO_MOMENT_OPTIONS = Object.entries(CARDIO_MOMENT_LABELS).map(([value, label]) => ({
+  value,
+  label,
+}));
+
+/**
+ * Resumo de um item de cardio em partes: ["30 min", "5,5 km", "PSE 6", "140 bpm"].
+ * Só inclui o que foi preenchido.
+ */
+export function cardioDetails(item) {
+  const parts = [`${item.duration_min} min`];
+
+  if (item.distance_km !== null && item.distance_km !== undefined) {
+    parts.push(`${Number(item.distance_km).toLocaleString('pt-BR', { maximumFractionDigits: 2 })} km`);
+  }
+  if (item.intensity) parts.push(item.intensity);
+  if (item.target_hr) parts.push(`${item.target_hr} bpm`);
+
+  return parts;
+}

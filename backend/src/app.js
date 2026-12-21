@@ -47,6 +47,9 @@ app.use('/api/records', recordRoutes);
 const userRoutes = require('./routes/users');
 app.use('/api/users', userRoutes);
 
+const exerciseCatalogRoutes = require('./routes/exerciseCatalog');
+app.use('/api/exercise-catalog', exerciseCatalogRoutes);
+
 
 // 404 handler para API
 app.use('/api', (req, res) => {

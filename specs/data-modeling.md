@@ -419,7 +419,7 @@ CREATE TABLE workouts (
 
 ### 3.6 Tabela: `exercises`
 
-**Descrição:** Exercícios dentro de um Treino
+**Descrição:** Itens de um Treino: exercícios de musculação (`type = 'strength'`) e itens de cardio (`type = 'cardio'`). Os dois compartilham a mesma sequência (`order`), então reordenar e remover funcionam igual para ambos.
 
 **Estrutura:**
 
@@ -427,20 +427,32 @@ CREATE TABLE workouts (
 CREATE TABLE exercises (
   id INT AUTO_INCREMENT PRIMARY KEY,
   workout_id INT NOT NULL,
-  name VARCHAR(255) NOT NULL,
-  min_series INT NOT NULL,
-  min_reps INT NOT NULL,
+  name VARCHAR(255) NOT NULL,            -- musculação: nome do exercício; cardio: modalidade
+  type ENUM('strength', 'cardio') NOT NULL DEFAULT 'strength',
+  min_series INT NULL,                   -- só musculação
+  min_reps INT NULL,                     -- só musculação
+  duration_min INT NULL,                 -- só cardio (obrigatório no cardio)
+  distance_km DECIMAL(6, 2) NULL,        -- só cardio (opcional)
+  intensity VARCHAR(100) NULL,           -- só cardio (opcional): PSE, velocidade, inclinação
+  target_hr INT NULL,                    -- só cardio (opcional): FC alvo em bpm
+  cardio_moment ENUM('warmup', 'post_workout', 'separate_session') NULL,
   notes TEXT,
-  order INT NOT NULL,
+  `order` INT NOT NULL,
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-  
+
   -- Foreign Key
-  CONSTRAINT fk_exercises_workout FOREIGN KEY (workout_id) 
+  CONSTRAINT fk_exercises_workout FOREIGN KEY (workout_id)
     REFERENCES workouts(id) ON DELETE CASCADE ON UPDATE CASCADE,
-  
+
+  -- Integridade por tipo
+  CONSTRAINT chk_exercises_type CHECK (
+    (type = 'strength' AND min_series IS NOT NULL AND min_reps IS NOT NULL)
+    OR (type = 'cardio' AND duration_min IS NOT NULL)
+  ),
+
   -- Índices
   KEY idx_workout_id (workout_id),
-  KEY idx_order (order)
+  KEY idx_order (`order`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 ```
 
@@ -450,9 +462,15 @@ CREATE TABLE exercises (
 |--------|------|-------------|-----------|
 | `id` | INT | PK, AUTO_INCREMENT | Identificador único |
 | `workout_id` | INT | FK, NOT NULL | Treino que contém |
-| `name` | VARCHAR(255) | NOT NULL | Nome (ex: "Supino") |
-| `min_series` | INT | NOT NULL | Séries mínimas (ex: 3) |
-| `min_reps` | INT | NOT NULL | Repetições mínimas (ex: 10) |
+| `name` | VARCHAR(255) | NOT NULL | Nome (ex: "Supino") ou modalidade de cardio (ex: "Esteira") |
+| `type` | ENUM | NOT NULL, DEFAULT 'strength' | `strength` (musculação) ou `cardio` |
+| `min_series` | INT | NULL | Séries mínimas (ex: 3). Só musculação |
+| `min_reps` | INT | NULL | Repetições mínimas (ex: 10). Só musculação |
+| `duration_min` | INT | NULL | Duração em minutos. Só cardio |
+| `distance_km` | DECIMAL(6,2) | NULL | Distância em km (opcional). Só cardio |
+| `intensity` | VARCHAR(100) | NULL | PSE, velocidade ou inclinação (opcional). Só cardio |
+| `target_hr` | INT | NULL | Frequência cardíaca alvo em bpm (opcional). Só cardio |
+| `cardio_moment` | ENUM | NULL | `warmup` (aquecimento), `post_workout` (pós-treino) ou `separate_session` (sessão separada). Só cardio |
 | `notes` | TEXT | NULL | Notas/dicas (ex: "Manter forma") |
 | `order` | INT | NOT NULL | Sequência no treino (1, 2, 3...) |
 | `created_at` | TIMESTAMP | DEFAULT NOW | Data de criação |
@@ -460,8 +478,14 @@ CREATE TABLE exercises (
 **Validações:**
 - workout_id: Deve existir em `workouts`
 - name: 1-255 caracteres
-- min_series: 1-20
-- min_reps: 1-100
+- min_series: 1-20 (obrigatório na musculação; proibido no cardio)
+- min_reps: 1-100 (obrigatório na musculação; proibido no cardio)
+- duration_min: 1-600 (obrigatório no cardio; proibido na musculação)
+- distance_km: 0,1-1000 (opcional, só cardio)
+- intensity: até 100 caracteres (opcional, só cardio)
+- target_hr: 40-230 bpm (opcional, só cardio)
+- cardio_moment: aquecimento, pós-treino ou sessão separada (padrão no cadastro: pós-treino)
+- type não muda depois de criado
 - order: Único por workout, >= 1
 
 **Índices:**
@@ -472,6 +496,42 @@ CREATE TABLE exercises (
 - N:1 com `workouts` (FK)
 - 1:N com `exercise_records` (aluno registra execução)
 - 1:N com `exercise_best_records` (aluno tem record)
+
+---
+
+### 3.6.1 Tabela: `exercise_catalog`
+
+**Descrição:** Biblioteca de exercícios que o Personal usa para montar treinos (musculação e modalidades de cardio). É só um catálogo de consulta: ao adicionar um item ao treino, o nome é copiado para `exercises` (não há FK).
+
+**Estrutura:**
+
+```sql
+CREATE TABLE exercise_catalog (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  name VARCHAR(255) NOT NULL,
+  main_group VARCHAR(50) NOT NULL,       -- Peito, Costas, Ombros, Braços, Pernas, Core, Cardio
+  subgroup VARCHAR(100) NULL,            -- Peitoral, Dorsais, Quadríceps, Posterior, Glúteos, Panturrilha, Bíceps, Tríceps...
+  type ENUM('strength', 'cardio') NOT NULL DEFAULT 'strength',
+  sort_order INT NOT NULL DEFAULT 0,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE KEY uk_exercise_catalog_name (name),
+  KEY idx_exercise_catalog_group (main_group, subgroup)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+```
+
+**Carga:** a fonte dos dados é `backend/src/data/exerciseCatalog.js`. O backend grava a tabela no boot (upsert por `name`), então novos exercícios entram nesse arquivo e aparecem após reiniciar a API. Bancos criados antes desta tabela precisam da migration `database/migrations/001_catalogo_e_cardio.sql`.
+
+**Grupos e subgrupos:**
+
+| Grupo principal | Subgrupos |
+|-----------------|-----------|
+| Peito | Peitoral |
+| Costas | Dorsais, Trapézio, Lombar |
+| Ombros | Deltoides |
+| Braços | Bíceps, Antebraço, Tríceps |
+| Pernas | Quadríceps, Posterior, Glúteos, Panturrilha |
+| Core | Abdômen |
+| Cardio | (sem subgrupo; `type = 'cardio'`) |
 
 ---
 

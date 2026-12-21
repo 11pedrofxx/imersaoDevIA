@@ -260,17 +260,35 @@
    - **Período:** Seleciona "SEMANA" ou "MÊS"
    - **Descrição:** (opcional)
 4. Clica em "Próximo" ou "Adicionar Exercícios"
-5. Personal adiciona exercícios (mínimo 1):
+5. Personal adiciona exercícios (mínimo 1), pela **biblioteca de exercícios** ou em branco:
    - Nome do exercício
    - Séries mínimas (ex: 3)
    - Repetições mínimas (ex: 10)
    - Notas/Dicas (ex: "Manter forma, não usar impulso")
    - Ordem no treino
-6. Pode adicionar mais exercícios clicando em "Adicionar Exercício"
+6. Pode adicionar mais exercícios clicando em "Adicionar Exercício" ou na biblioteca
 7. Revisa todos os dados
 8. Clica em "Publicar Treino"
 9. Sistema valida e salva o treino
 10. Treino fica visível para todos os alunos vinculados
+
+**Fluxo Alternativo (Biblioteca de Exercícios):**
+- 5a. Personal usa a biblioteca ao lado do treino (~90 itens organizados por grupo e subgrupo)
+- 5b. Rola o carrossel de grupos (Peito, Costas, Ombros, Braços, Pernas, Core, Cardio). Ao escolher um grupo com mais de um subgrupo (ex.: Pernas → Quadríceps, Posterior, Glúteos, Panturrilha), aparece um segundo carrossel de subgrupos
+- 5c. Pode buscar por nome (ignora maiúsculas)
+- 5d. Cada item mostra "Grupo · Subgrupo"; ao clicar em "+", entra no treino com 3 séries × 10 reps (ajustável)
+
+**Fluxo Alternativo (Adicionar Cardio):**
+- 5e. Personal clica em "+ Adicionar cardio" (ou em "+" numa modalidade do grupo Cardio da biblioteca, que entra com 20 min e "pós-treino")
+- 5f. Preenche:
+   - **Modalidade** (ex.: Esteira, Bicicleta ergométrica, Elíptico, Remo, Escada, Corrida outdoor, HIIT)
+   - **Duração** em minutos (obrigatória)
+   - **Distância** em km (opcional)
+   - **Intensidade** (opcional): PSE, velocidade ou inclinação
+   - **FC alvo** em bpm (opcional)
+   - **Momento no treino:** aquecimento, pós-treino ou sessão separada
+   - Observações (opcional)
+- 5g. O item de cardio ocupa uma posição na mesma sequência dos exercícios de musculação
 
 **Fluxo Alternativo (Salvar como Rascunho):**
 - 8a. Personal clica em "Salvar como Rascunho"
@@ -302,7 +320,7 @@
    - Nome
    - Descrição
    - Período
-   - Exercícios (adicionar, remover, modificar)
+   - Exercícios e itens de cardio (adicionar, remover, modificar, **reordenar**)
 6. Clica em "Salvar Alterações"
 7. Sistema valida e atualiza o treino
 8. Alunos vinculados veem a versão atualizada
@@ -311,6 +329,10 @@
 - 5a. Personal clica em "X" no exercício
 - 5b. Sistema pede confirmação
 - 5c. Exercício é removido
+
+**Fluxo Alternativo (Reordenar):**
+- 5d. Personal usa as setas "para cima" e "para baixo" do item (exercício de musculação ou cardio)
+- 5e. Sistema troca a posição do item com a do vizinho; no primeiro item a seta para cima e no último a seta para baixo ficam desabilitadas
 
 **Pós-condições:**
 - Treino atualizado
@@ -364,6 +386,7 @@
 6. Sistema exibe:
    - Nome do treino
    - Lista de exercícios com séries/reps mínimas
+   - Itens de cardio: modalidade, duração, distância, intensidade e FC alvo (quando informados) e o momento no treino
    - Notas do personal
 
 **Fluxo Alternativo (Sem Treinos):**
@@ -384,6 +407,8 @@
 - Aluno está vinculado a um personal
 - Treino está disponível
 - Aluno acessa o treino
+
+**Observação:** a execução registra só os exercícios de musculação (séries, repetições e carga). Os itens de cardio aparecem no treino, mas não entram na execução, nos records nem na comparação com os mínimos.
 
 **Fluxo Principal:**
 1. Aluno visualiza treino e clica em "Iniciar Treino"

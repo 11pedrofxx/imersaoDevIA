@@ -73,6 +73,16 @@ async function main() {
   r = await call('POST', `/api/workouts/${workoutId}/exercises`, personalToken, { name: 'Supino reto', min_series: 3, min_reps: 10 });
   check('adicionar exercício', r.status === 201, `${r.status} ${r.body.error ?? ''}`);
 
+  r = await call('GET', '/api/exercise-catalog', personalToken);
+  check('catálogo de exercícios carregado (com grupo Cardio)', r.status === 200 && r.body.data?.length >= 90 && r.body.data.some((i) => i.main_group === 'Cardio'), `${r.status} ${r.body.data?.length ?? 0} itens`);
+
+  r = await call('POST', `/api/workouts/${workoutId}/exercises`, personalToken, { type: 'cardio', name: 'Esteira', duration_min: 20, cardio_moment: 'warmup' });
+  check('adicionar item de cardio', r.status === 201 && r.body.data?.type === 'cardio', `${r.status} ${r.body.error ?? ''}`);
+  const cardioId = r.body.data?.id;
+
+  r = await call('PATCH', `/api/exercises/${cardioId}/move`, personalToken, { direction: 'up' });
+  check('reordenar: cardio sobe uma posição', r.status === 200 && r.body.data?.[0]?.id === cardioId, `${r.status} ${r.body.error ?? ''}`);
+
   r = await call('PATCH', `/api/workouts/${workoutId}/status`, personalToken, { status: 'active' });
   check('ativar treino', r.status === 200, `${r.status}`);
 
@@ -86,8 +96,11 @@ async function main() {
   r = await call('GET', `/api/workouts/personal/${personalId}`, studentToken);
   check('aluno vê o treino ativo', r.status === 200 && r.body.data?.some((w) => w.id === workoutId), `${r.status}`);
 
+  r = await call('GET', `/api/workouts/${workoutId}`, studentToken);
+  check('aluno vê o cardio no treino', r.status === 200 && r.body.data?.exercises?.some((e) => e.type === 'cardio'), `${r.status}`);
+
   r = await call('POST', `/api/workouts/${workoutId}/execute`, studentToken);
-  check('iniciar execução', r.status === 201 || r.status === 200, `${r.status} ${r.body.error ?? ''}`);
+  check('iniciar execução (só musculação)', (r.status === 201 || r.status === 200) && r.body.data?.exercises?.length === 1, `${r.status} ${r.body.error ?? ''}`);
   const executionId = r.body.data?.execution?.id;
   const exerciseId = r.body.data?.exercises?.[0]?.id;
 

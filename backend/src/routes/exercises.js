@@ -14,6 +14,12 @@ router.use(verifyToken, requirePersonal);
 router.put('/:id', ExerciseController.update);
 
 /**
+ * PATCH /api/exercises/:id/move
+ * Mover o item uma posição para cima ou para baixo
+ */
+router.patch('/:id/move', ExerciseController.move);
+
+/**
  * DELETE /api/exercises/:id
  * Deletar exercício
  */

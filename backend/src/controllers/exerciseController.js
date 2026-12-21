@@ -60,6 +60,25 @@ class ExerciseController {
   }
 
   /**
+   * PATCH /api/exercises/:id/move
+   * Mover o item uma posição para cima ou para baixo
+   */
+  static async move(req, res, next) {
+    try {
+      const id = parseId(req.params.id, 'ID do exercício');
+      const { direction } = validate(req.body || {}, exerciseValidator.moveExerciseSchema);
+      const data = await ExerciseService.moveExercise(id, req.user.personalId, direction);
+
+      res.json({
+        message: 'Item movido com sucesso',
+        data,
+      });
+    } catch (err) {
+      next(err);
+    }
+  }
+
+  /**
    * DELETE /api/exercises/:id
    * Deletar exercício
    */

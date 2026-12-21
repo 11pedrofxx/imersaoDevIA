@@ -4,11 +4,18 @@ import { useWorkout } from '../hooks/useWorkout';
 import { AppShell } from '../components/AppShell';
 import { WorkoutForm } from '../components/WorkoutForm';
 import { ExerciseForm } from '../components/ExerciseForm';
+import { CardioForm } from '../components/CardioForm';
 import { ExerciseList } from '../components/ExerciseList';
 import { ExerciseLibrary } from '../components/ExerciseLibrary';
 import { Button } from '../components/Button';
 import { ConfirmDialog } from '../components/ConfirmDialog';
-import { DEFAULT_EXERCISE_REPS, DEFAULT_EXERCISE_SERIES } from '../data/exerciseLibrary';
+import { useExerciseCatalog } from '../hooks/useExerciseCatalog';
+import {
+  DEFAULT_CARDIO_MINUTES,
+  DEFAULT_CARDIO_MOMENT,
+  DEFAULT_EXERCISE_REPS,
+  DEFAULT_EXERCISE_SERIES,
+} from '../data/exerciseLibrary';
 import toast from 'react-hot-toast';
 
 /**
@@ -27,9 +34,12 @@ export default function EditWorkoutPage() {
     addExercise,
     updateExercise,
     removeExercise,
+    moveExercise,
   } = useWorkout(id);
+  const catalog = useExerciseCatalog();
 
   const [showAddExercise, setShowAddExercise] = useState(false);
+  const [showAddCardio, setShowAddCardio] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [statusBusy, setStatusBusy] = useState(false);
@@ -84,20 +94,34 @@ export default function EditWorkoutPage() {
     }
   };
 
-  const handleLibraryAdd = async (name) => {
+  // Itens do catálogo de cardio entram como cardio (duração padrão); os demais, como musculação (3 × 10)
+  const handleLibraryAdd = async (item) => {
     setLibraryBusy(true);
     try {
-      await addExercise({
-        name,
-        min_series: DEFAULT_EXERCISE_SERIES,
-        min_reps: DEFAULT_EXERCISE_REPS,
-      });
+      await addExercise(
+        item.type === 'cardio'
+          ? {
+              type: 'cardio',
+              name: item.name,
+              duration_min: DEFAULT_CARDIO_MINUTES,
+              cardio_moment: DEFAULT_CARDIO_MOMENT,
+            }
+          : {
+              name: item.name,
+              min_series: DEFAULT_EXERCISE_SERIES,
+              min_reps: DEFAULT_EXERCISE_REPS,
+            }
+      );
+      toast.success(`${item.name} adicionado.`);
     } catch (err) {
       toast.error(err.message);
     } finally {
       setLibraryBusy(false);
     }
   };
+
+  const cardioCount = workout.exercises.filter((item) => item.type === 'cardio').length;
+  const strengthCount = workout.exercises.length - cardioCount;
 
   return (
     <AppShell
@@ -147,16 +171,21 @@ export default function EditWorkoutPage() {
 
         <section className="panel">
           <div className="panel__header">
-            <h2 className="section-title">Exercícios ({workout.exercises.length})</h2>
+            <h2 className="section-title">
+              Exercícios ({strengthCount})
+              {cardioCount > 0 && <span className="section-title__extra"> · Cardio ({cardioCount})</span>}
+            </h2>
           </div>
 
           <ExerciseList
             exercises={workout.exercises}
+            modalities={catalog.cardioModalities}
             onUpdate={updateExercise}
             onDelete={removeExercise}
+            onMove={moveExercise}
           />
 
-          {showAddExercise ? (
+          {showAddExercise && (
             <ExerciseForm
               initialValues={{
                 name: '',
@@ -171,14 +200,49 @@ export default function EditWorkoutPage() {
                 setShowAddExercise(false);
               }}
             />
-          ) : (
-            <button type="button" className="add-exercise-btn" onClick={() => setShowAddExercise(true)}>
-              + Adicionar exercício em branco
-            </button>
+          )}
+
+          {showAddCardio && (
+            <CardioForm
+              modalities={catalog.cardioModalities}
+              initialValues={{
+                name: '',
+                duration_min: String(DEFAULT_CARDIO_MINUTES),
+                distance_km: '',
+                intensity: '',
+                target_hr: '',
+                cardio_moment: DEFAULT_CARDIO_MOMENT,
+                notes: '',
+              }}
+              submitLabel="Adicionar"
+              onCancel={() => setShowAddCardio(false)}
+              onSubmit={async (payload) => {
+                await addExercise({ type: 'cardio', ...payload });
+                setShowAddCardio(false);
+              }}
+            />
+          )}
+
+          {!showAddExercise && !showAddCardio && (
+            <div className="add-buttons">
+              <button type="button" className="add-exercise-btn" onClick={() => setShowAddExercise(true)}>
+                + Adicionar exercício em branco
+              </button>
+              <button type="button" className="add-exercise-btn" onClick={() => setShowAddCardio(true)}>
+                + Adicionar cardio
+              </button>
+            </div>
           )}
         </section>
 
-        <ExerciseLibrary onAdd={handleLibraryAdd} busy={libraryBusy} />
+        <ExerciseLibrary
+          items={catalog.items}
+          groups={catalog.groups}
+          isLoading={catalog.isLoading}
+          error={catalog.error}
+          onAdd={handleLibraryAdd}
+          busy={libraryBusy}
+        />
       </div>
       <ConfirmDialog
         open={confirmDelete}

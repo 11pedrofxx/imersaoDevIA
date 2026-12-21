@@ -138,17 +138,18 @@ export function ExerciseForm({ initialValues, order, onSubmit, onCancel, onDelet
   );
 }
 
-function StatField({ id, label, name, value, onChange, error, min, max }) {
+export function StatField({ id, label, name, value, onChange, error, min, max, step, inputMode = 'numeric', type = 'number' }) {
   return (
     <div className="stat">
       <label htmlFor={id}>{label}</label>
       <input
         id={id}
         name={name}
-        type="number"
-        inputMode="numeric"
+        type={type}
+        inputMode={inputMode}
         min={min}
         max={max}
+        step={step}
         value={value}
         onChange={onChange}
         aria-invalid={Boolean(error)}

@@ -27,7 +27,7 @@ class ExecutionService {
 
     const open = await WorkoutExecution.findOpen(studentId, workoutId);
     const execution = open || (await WorkoutExecution.create(studentId, workoutId));
-    const exercises = await Exercise.findByWorkout(workoutId);
+    const exercises = await Exercise.findByWorkout(workoutId, { type: 'strength' });
 
     return { execution, exercises, resumed: Boolean(open) };
   }
@@ -56,7 +56,8 @@ class ExecutionService {
     const execution = await ExecutionService.getOpenExecutionOrFail(studentId, executionId);
     const exercise = await Exercise.findById(data.exercise_id);
 
-    if (!exercise || exercise.workout_id !== execution.workout_id) {
+    // Cardio aparece no treino, mas a execução registra só musculação (séries, reps e carga)
+    if (!exercise || exercise.workout_id !== execution.workout_id || exercise.type !== 'strength') {
       throw new NotFoundError('Exercício não pertence a este treino');
     }
 
@@ -73,7 +74,7 @@ class ExecutionService {
     await ExecutionService.getOpenExecutionOrFail(studentId, executionId);
 
     const finished = await WorkoutExecution.finish(executionId);
-    const exercises = await Exercise.findByWorkout(finished.workout_id);
+    const exercises = await Exercise.findByWorkout(finished.workout_id, { type: 'strength' });
     const records = await ExerciseRecord.findByExecution(executionId);
 
     const items = exercises.map((exercise) => {

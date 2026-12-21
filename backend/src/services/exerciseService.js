@@ -1,6 +1,16 @@
 const Exercise = require('../models/Exercise');
 const WorkoutService = require('./workoutService');
-const { NotFoundError, ConflictError } = require('../utils/errors');
+const { NotFoundError, ConflictError, ValidationError } = require('../utils/errors');
+
+const STRENGTH_FIELDS = ['min_series', 'min_reps'];
+const CARDIO_FIELDS = ['duration_min', 'distance_km', 'intensity', 'target_hr', 'cardio_moment'];
+
+/** Texto vazio vira null (intensidade e notas opcionais). */
+function clean(data) {
+  const result = { ...data };
+  if (result.intensity === '') result.intensity = null;
+  return result;
+}
 
 class ExerciseService {
   /**
@@ -40,7 +50,7 @@ class ExerciseService {
       throw new ConflictError(`Já existe um exercício na posição ${order}`);
     }
 
-    return Exercise.create(workoutId, { ...data, order });
+    return Exercise.create(workoutId, { ...clean(data), order });
   }
 
   /**
@@ -53,9 +63,42 @@ class ExerciseService {
       throw new ConflictError(`Já existe um exercício na posição ${data.order}`);
     }
 
-    await Exercise.update(exerciseId, data);
+    const foreign = exercise.type === 'cardio' ? STRENGTH_FIELDS : CARDIO_FIELDS;
+
+    if (foreign.some((field) => data[field] !== undefined)) {
+      throw new ValidationError(
+        exercise.type === 'cardio'
+          ? 'Séries e repetições não se aplicam a itens de cardio'
+          : 'Campos de cardio não se aplicam a exercícios de musculação'
+      );
+    }
+
+    await Exercise.update(exerciseId, clean(data));
 
     return Exercise.findById(exerciseId);
+  }
+
+  /**
+   * Move o item uma posição para cima ou para baixo, trocando de lugar com o vizinho.
+   * No topo (up) ou no fim (down) não há vizinho: devolve 409.
+   * @returns {Promise<object[]>} Itens do treino na nova ordem
+   */
+  static async moveExercise(exerciseId, personalId, direction) {
+    const exercise = await ExerciseService.getOwnedExercise(exerciseId, personalId);
+    const items = await Exercise.findByWorkout(exercise.workout_id);
+    const index = items.findIndex((item) => item.id === exerciseId);
+    const neighbor = items[direction === 'up' ? index - 1 : index + 1];
+
+    if (!neighbor) {
+      throw new ConflictError(direction === 'up' ? 'O item já é o primeiro' : 'O item já é o último');
+    }
+
+    await Exercise.swapOrders(
+      { id: exercise.id, order: exercise.order },
+      { id: neighbor.id, order: neighbor.order }
+    );
+
+    return Exercise.findByWorkout(exercise.workout_id);
   }
 
   /**

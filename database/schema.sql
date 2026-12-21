@@ -101,15 +101,42 @@ CREATE TABLE exercises (
   id INT AUTO_INCREMENT PRIMARY KEY,
   workout_id INT NOT NULL,
   name VARCHAR(255) NOT NULL,
-  min_series INT NOT NULL,
-  min_reps INT NOT NULL,
+  -- 'strength' = musculação (séries x reps); 'cardio' = item de cardio (name = modalidade)
+  type ENUM('strength', 'cardio') NOT NULL DEFAULT 'strength',
+  min_series INT NULL,
+  min_reps INT NULL,
+  -- Campos de cardio
+  duration_min INT NULL,
+  distance_km DECIMAL(6, 2) NULL,
+  intensity VARCHAR(100) NULL,
+  target_hr INT NULL,
+  cardio_moment ENUM('warmup', 'post_workout', 'separate_session') NULL,
   notes TEXT,
   `order` INT NOT NULL,
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT fk_exercises_workout FOREIGN KEY (workout_id)
     REFERENCES workouts(id) ON DELETE CASCADE ON UPDATE CASCADE,
+  CONSTRAINT chk_exercises_type CHECK (
+    (type = 'strength' AND min_series IS NOT NULL AND min_reps IS NOT NULL)
+    OR (type = 'cardio' AND duration_min IS NOT NULL)
+  ),
   KEY idx_workout_id (workout_id),
   KEY idx_order (`order`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+
+-- ============ EXERCISE_CATALOG (biblioteca de exercícios) ============
+-- Populada no boot do backend a partir de backend/src/data/exerciseCatalog.js
+CREATE TABLE exercise_catalog (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  name VARCHAR(255) NOT NULL,
+  main_group VARCHAR(50) NOT NULL,
+  subgroup VARCHAR(100) NULL,
+  type ENUM('strength', 'cardio') NOT NULL DEFAULT 'strength',
+  sort_order INT NOT NULL DEFAULT 0,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE KEY uk_exercise_catalog_name (name),
+  KEY idx_exercise_catalog_group (main_group, subgroup)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ============ WORKOUT_EXECUTIONS ============

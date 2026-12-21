@@ -73,6 +73,13 @@ class WorkoutService {
   static removeExercise(exerciseId) {
     return request(api.delete(`/exercises/${exerciseId}`));
   }
+
+  /**
+   * Move o item uma posição para cima ('up') ou para baixo ('down')
+   */
+  static moveExercise(exerciseId, direction) {
+    return request(api.patch(`/exercises/${exerciseId}/move`, { direction }));
+  }
 }
 
 export default WorkoutService;

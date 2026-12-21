@@ -1,0 +1,265 @@
+/* Biblioteca de exercícios (carrosséis), itens de cardio e reordenação do treino */
+
+/* Carrossel horizontal de chips: rola para o lado em vez de quebrar linha */
+.chips-scroll {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 8px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x proximity;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+  /* esmaece a borda direita para indicar que há mais chips */
+  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
+  mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
+  padding-right: 28px;
+}
+
+.chips-scroll::-webkit-scrollbar {
+  display: none;
+}
+
+.chips-scroll .chip {
+  flex: 0 0 auto;
+  white-space: nowrap;
+  scroll-snap-align: start;
+}
+
+.library .chips-scroll + .chips-scroll {
+  margin-top: -4px;
+}
+
+.library__name {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.library__cardio {
+  flex-shrink: 0;
+}
+
+.library__empty--error {
+  color: var(--color-error);
+}
+
+/* Cartões de exercício: cardio e reordenar */
+.ex-card__name {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.ex-card__cardio-icon {
+  flex-shrink: 0;
+}
+
+.ex-card__meta {
+  margin-top: 2px;
+  font-size: 13px;
+  color: var(--color-text-secondary);
+}
+
+.move-buttons {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.icon-button--small {
+  width: 24px;
+  height: 20px;
+  padding: 0;
+}
+
+.icon-button:disabled {
+  opacity: 0.3;
+  cursor: not-allowed;
+}
+
+.section-title__extra {
+  color: var(--color-primary);
+}
+
+.add-buttons {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* Formulário de cardio */
+.ex-stats--three {
+  flex-wrap: wrap;
+}
+
+.ex-stats--three .stat {
+  min-width: 108px;
+}
+
+.cardio-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 14px;
+  background: var(--color-background-elevated);
+  border-radius: var(--radius-sm);
+}
+
+.cardio-row label {
+  flex-shrink: 0;
+  font-size: 13px;
+  color: var(--color-text-secondary);
+}
+
+.cardio-row input,
+.cardio-row select {
+  flex: 1;
+  min-width: 0;
+  background: none;
+  border: 0;
+  outline: none;
+  text-align: right;
+  color: var(--color-text-primary);
+  font: 600 14px var(--font-family);
+}
+
+.cardio-row select {
+  cursor: pointer;
+}
+
+.cardio-row select option {
+  background: var(--color-background-elevated);
+  color: var(--color-text-primary);
+}
+
+.cardio-row input::placeholder {
+  color: var(--color-text-tertiary);
+  font-weight: 400;
+}
+
+/* Treino do aluno: item de cardio */
+.ss-exercise__name {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.ss-exercise--cardio .ss-exercise__record-value {
+  color: var(--color-text-primary);
+  font-size: 13px;
+}
+
+/* ---------- Biblioteca: arrastar, ícones nos grupos e modal expandido ---------- */
+
+.chips-scroll {
+  cursor: grab;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: pan-x pan-y;
+}
+
+/* Durante o arrasto com o mouse: sem encaixe automático, para o scroll seguir o ponteiro */
+.chips-scroll.is-dragging {
+  cursor: grabbing;
+  scroll-snap-type: none;
+  scroll-behavior: auto;
+}
+
+.chips-scroll.is-dragging .chip {
+  pointer-events: none;
+}
+
+.chips-scroll .chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* Ícone do grupo: usa o arquivo como máscara e herda a cor do chip (cinza no inativo, escuro no ativo) */
+.group-icon {
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+  background-color: currentColor;
+  -webkit-mask: var(--icon) center / contain no-repeat;
+  mask: var(--icon) center / contain no-repeat;
+}
+
+.library__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.modal__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.modal__head .modal__title {
+  margin: 0;
+}
+
+/* Modal largo da biblioteca */
+.modal.modal--wide {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  max-width: 980px;
+  max-height: 88vh;
+  overflow: hidden;
+}
+
+.library.library--modal {
+  position: static;
+  padding: 0;
+  background: none;
+  border: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-height: 0;
+  overflow: hidden;
+}
+
+/* Busca e carrosséis nunca encolhem; só a lista rola */
+.library.library--modal {
+  flex: 1 1 auto;
+}
+
+.library--modal > :not(.library__list) {
+  flex-shrink: 0;
+}
+
+.library--modal .library__list {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 10px;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+.library--modal .library__item {
+  padding: 12px 14px;
+  background: var(--color-background-secondary);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+}
+
+.library--modal .library__empty {
+  grid-column: 1 / -1;
+}
+
+/* Painel lateral: a lista rola por dentro (são ~90 itens) em vez de esticar a página */
+.library:not(.library--modal) .library__list {
+  max-height: max(260px, calc(100vh - 360px));
+  overflow-y: auto;
+  padding-right: 4px;
+}

@@ -1,10 +1,12 @@
 import { useEffect, useId } from 'react';
+import { Icon } from './Icon';
 
 /**
  * Modal para formulários, no mesmo padrão visual do ConfirmDialog.
  * Controlado pelo pai: renderiza só quando `open` é true. Esc e clique fora fecham (exceto enquanto `busy`).
+ * `wide` abre uma versão larga (ex.: biblioteca de exercícios); `showClose` mostra o botão X no canto.
  */
-export function FormModal({ open, title, busy = false, onClose, children }) {
+export function FormModal({ open, title, busy = false, wide = false, showClose = false, onClose, children }) {
   const titleId = useId();
 
   useEffect(() => {
@@ -23,13 +25,20 @@ export function FormModal({ open, title, busy = false, onClose, children }) {
   return (
     <div className="modal-overlay" onMouseDown={() => !busy && onClose()}>
       <div
-        className="modal modal--form"
+        className={`modal modal--form ${wide ? 'modal--wide' : ''}`}
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
         onMouseDown={(event) => event.stopPropagation()}
       >
-        <h2 className="modal__title" id={titleId}>{title}</h2>
+        <div className="modal__head">
+          <h2 className="modal__title" id={titleId}>{title}</h2>
+          {showClose && (
+            <button type="button" className="icon-button" onClick={onClose} disabled={busy} aria-label="Fechar">
+              <Icon name="x" size={20} />
+            </button>
+          )}
+        </div>
         {children}
       </div>
     </div>

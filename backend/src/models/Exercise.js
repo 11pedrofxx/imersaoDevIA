@@ -1,26 +1,46 @@
 const pool = require('../config/database');
 
 // `order` é palavra reservada no MySQL: sempre entre crases
-const SELECT_FIELDS = 'id, workout_id, name, min_series, min_reps, notes, `order`, created_at';
+const SELECT_FIELDS = `id, workout_id, name, type, min_series, min_reps, duration_min, distance_km,
+  intensity, target_hr, cardio_moment, notes, \`order\`, created_at`;
 
 // Campos que podem ser alterados via update()
-const ALLOWED_FIELDS = ['name', 'min_series', 'min_reps', 'notes', 'order'];
+const ALLOWED_FIELDS = [
+  'name', 'min_series', 'min_reps', 'notes', 'order',
+  'duration_min', 'distance_km', 'intensity', 'target_hr', 'cardio_moment',
+];
+
+/** DECIMAL chega do MySQL como string: devolve número (ou null) para a API. */
+function normalize(row) {
+  if (!row) return row;
+  return { ...row, distance_km: row.distance_km === null ? null : Number(row.distance_km) };
+}
 
 class Exercise {
   /**
-   * Criar exercício
+   * Criar exercício (musculação ou cardio)
    * @param {number} workoutId - ID do treino
-   * @param {object} data - {name, min_series, min_reps, notes, order}
+   * @param {object} data - {name, type, min_series, min_reps, duration_min, distance_km,
+   *                         intensity, target_hr, cardio_moment, notes, order}
    * @returns {Promise<object>} Exercício criado
    */
-  static async create(workoutId, { name, min_series, min_reps, notes = null, order }) {
+  static async create(workoutId, data) {
+    const {
+      name, type = 'strength', min_series = null, min_reps = null, duration_min = null,
+      distance_km = null, intensity = null, target_hr = null, cardio_moment = null,
+      notes = null, order,
+    } = data;
     const connection = await pool.getConnection();
     let insertId;
 
     try {
       const [result] = await connection.execute(
-        'INSERT INTO exercises (workout_id, name, min_series, min_reps, notes, `order`) VALUES (?, ?, ?, ?, ?, ?)',
-        [workoutId, name, min_series, min_reps, notes, order]
+        `INSERT INTO exercises
+           (workout_id, name, type, min_series, min_reps, duration_min, distance_km,
+            intensity, target_hr, cardio_moment, notes, \`order\`)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        [workoutId, name, type, min_series, min_reps, duration_min, distance_km,
+          intensity, target_hr, cardio_moment, notes, order]
       );
       insertId = result.insertId;
     } finally {
@@ -40,7 +60,8 @@ class Exercise {
 
     try {
       const [rows] = await connection.execute(
-        `SELECT e.id, e.workout_id, e.name, e.min_series, e.min_reps, e.notes,
+        `SELECT e.id, e.workout_id, e.name, e.type, e.min_series, e.min_reps, e.duration_min,
+                e.distance_km, e.intensity, e.target_hr, e.cardio_moment, e.notes,
                 e.\`order\`, e.created_at, w.personal_id
            FROM exercises e
            JOIN workouts w ON w.id = e.workout_id
@@ -48,7 +69,7 @@ class Exercise {
         [id]
       );
 
-      return rows.length > 0 ? rows[0] : null;
+      return rows.length > 0 ? normalize(rows[0]) : null;
     } finally {
       connection.release();
     }
@@ -57,18 +78,27 @@ class Exercise {
   /**
    * Listar exercícios de um treino, na ordem de execução
    * @param {number} workoutId - ID do treino
+   * @param {{type?: 'strength'|'cardio'}} [options] - filtra por tipo (padrão: todos)
    * @returns {Promise<object[]>}
    */
-  static async findByWorkout(workoutId) {
+  static async findByWorkout(workoutId, { type } = {}) {
     const connection = await pool.getConnection();
 
     try {
+      const params = [workoutId];
+      let filter = '';
+
+      if (type) {
+        filter = ' AND type = ?';
+        params.push(type);
+      }
+
       const [rows] = await connection.execute(
-        `SELECT ${SELECT_FIELDS} FROM exercises WHERE workout_id = ? ORDER BY \`order\` ASC, id ASC`,
-        [workoutId]
+        `SELECT ${SELECT_FIELDS} FROM exercises WHERE workout_id = ?${filter} ORDER BY \`order\` ASC, id ASC`,
+        params
       );
 
-      return rows;
+      return rows.map(normalize);
     } finally {
       connection.release();
     }
@@ -142,6 +172,25 @@ class Exercise {
       );
 
       return result.affectedRows > 0;
+    } finally {
+      connection.release();
+    }
+  }
+
+  /**
+   * Troca a posição de dois exercícios do mesmo treino em um único comando (atômico).
+   * @param {{id: number, order: number}} a
+   * @param {{id: number, order: number}} b
+   * @returns {Promise<void>}
+   */
+  static async swapOrders(a, b) {
+    const connection = await pool.getConnection();
+
+    try {
+      await connection.execute(
+        'UPDATE exercises SET `order` = CASE id WHEN ? THEN ? WHEN ? THEN ? END WHERE id IN (?, ?)',
+        [a.id, b.order, b.id, a.order, a.id, b.id]
+      );
     } finally {
       connection.release();
     }

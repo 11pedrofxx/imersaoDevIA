@@ -5,7 +5,8 @@ import PersonalService from '../services/personalService';
 import { RecordService } from '../services/executionService';
 import { StudentShell } from '../components/StudentShell';
 import { Icon } from '../components/Icon';
-import { PERIOD_LABELS, formatDate, formatKg } from '../constants/workout';
+import '../styles/catalog.css';
+import { CARDIO_MOMENT_LABELS, PERIOD_LABELS, cardioDetails, formatDate, formatKg } from '../constants/workout';
 
 /**
  * Detalhe do treino para o aluno (Figma: "Aluno · Detalhe do Treino").
@@ -69,6 +70,9 @@ export default function StudentWorkoutPage() {
     );
   }
 
+  const cardioCount = workout.exercises.filter((item) => item.type === 'cardio').length;
+  const strengthCount = workout.exercises.length - cardioCount;
+
   return (
     <StudentShell>
       <div className="ss-page ss-page--detail">
@@ -93,10 +97,29 @@ export default function StudentWorkoutPage() {
           </div>
         )}
 
-        <h2 className="ss-heading">{workout.exercises.length} exercícios</h2>
+        <h2 className="ss-heading">
+          {strengthCount} {strengthCount === 1 ? 'exercício' : 'exercícios'}
+          {cardioCount > 0 ? ` + ${cardioCount} cardio` : ''}
+        </h2>
 
         <ol className="ss-exercises">
-          {workout.exercises.map((exercise, index) => (
+          {workout.exercises.map((exercise, index) =>
+            exercise.type === 'cardio' ? (
+              <li key={exercise.id} className="ss-exercise ss-exercise--cardio">
+                <span className="ss-exercise__order">{index + 1}</span>
+                <div className="ss-exercise__info">
+                  <p className="ss-exercise__name">
+                    <Icon name="activity-accent" size={16} /> {exercise.name}
+                  </p>
+                  <p className="ss-exercise__rx">{cardioDetails(exercise).join(' · ')}</p>
+                  {exercise.notes && <p className="ss-exercise__notes">{exercise.notes}</p>}
+                </div>
+                <div className="ss-exercise__record">
+                  <p className="ss-exercise__record-label">Momento</p>
+                  <p className="ss-exercise__record-value">{CARDIO_MOMENT_LABELS[exercise.cardio_moment]}</p>
+                </div>
+              </li>
+            ) : (
             <li key={exercise.id} className="ss-exercise">
               <span className="ss-exercise__order">{index + 1}</span>
               <div className="ss-exercise__info">
@@ -115,7 +138,8 @@ export default function StudentWorkoutPage() {
                 </p>
               </div>
             </li>
-          ))}
+            )
+          )}
         </ol>
 
         <div className="ss-cta">
