@@ -105,7 +105,10 @@ jobs:
           DATABASE_PASSWORD: app_password
           JWT_SECRET: ci-jwt-secret
           JWT_REFRESH_SECRET: ci-jwt-refresh-secret
-        run: npm test
+        run: |
+          # inclui as dependências de desenvolvimento (servidor SMTP usado nos testes)
+          npm install --no-audit --no-fund
+          npm test
 
       - name: Log da API (em caso de falha)
         if: failure()

@@ -156,7 +156,7 @@ class AuthController {
         authValidator.forgotPasswordSchema
       );
 
-      // Enviar email (futuro)
+      // Envia o e-mail com o link (se a conta existir)
       await AuthService.forgotPassword(email);
 
       res.status(200).json({
@@ -179,11 +179,11 @@ class AuthController {
         authValidator.resetPasswordSchema
       );
 
-      // Resetar senha (futuro)
+      // Define a nova senha com o token do e-mail
       await AuthService.resetPassword(token, newPassword);
 
       res.status(200).json({
-        message: 'Senha resetada com sucesso',
+        message: 'Senha redefinida com sucesso',
       });
     } catch (err) {
       next(err);

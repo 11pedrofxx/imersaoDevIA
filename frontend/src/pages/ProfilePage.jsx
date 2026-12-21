@@ -10,6 +10,7 @@ import { ChangePasswordModal } from '../components/ChangePasswordModal';
 import { Button } from '../components/Button';
 import { Icon } from '../components/Icon';
 import { initialsOf } from '../utils/initials';
+import { useUnreadCount } from '../hooks/useUnreadCount';
 import '../styles/profile.css';
 
 function formatHeight(value) {
@@ -34,6 +35,7 @@ export default function ProfilePage() {
   const [isLoading, setIsLoading] = useState(true);
   const [editing, setEditing] = useState(false);
   const [changingPassword, setChangingPassword] = useState(false);
+  const unread = useUnreadCount();
 
   useEffect(() => {
     Promise.all([UserService.getProfile(), PersonalService.listMyPersonals()])
@@ -108,6 +110,17 @@ export default function ProfilePage() {
                 {personalCount === 0
                   ? 'Nenhum vinculado'
                   : `${personalCount} ${personalCount === 1 ? 'vinculado' : 'vinculados'}`}
+              </span>
+            </span>
+            <Icon name="chevron-right" size={18} />
+          </Link>
+
+          <Link to="/notificacoes" className="prof-row">
+            <span className="prof-row__icon"><Icon name="bell" size={18} /></span>
+            <span className="prof-row__text">
+              <span className="prof-row__title">Notificações</span>
+              <span className="prof-row__sub">
+                {unread === 0 ? 'Tudo em dia' : `${unread} ${unread === 1 ? 'não lida' : 'não lidas'}`}
               </span>
             </span>
             <Icon name="chevron-right" size={18} />

@@ -2,6 +2,7 @@ const Workout = require('../models/Workout');
 const Exercise = require('../models/Exercise');
 const { NotFoundError, ValidationError } = require('../utils/errors');
 const { currentMonth, daysInMonth, monthStart } = require('../utils/calendar');
+const NotificationEvents = require('./notificationEvents');
 
 class WorkoutService {
   /**
@@ -28,7 +29,10 @@ class WorkoutService {
     // Treino mensal tem calendário do mês (padrão: o mês atual); o semanal não tem mês
     const referenceMonth = data.period === 'month' ? monthStart(data.reference_month || currentMonth()) : null;
 
-    return Workout.create(personalId, { ...data, reference_month: referenceMonth });
+    const workout = await Workout.create(personalId, { ...data, reference_month: referenceMonth });
+    await NotificationEvents.workoutPublished(workout);
+
+    return workout;
   }
 
   /**
@@ -81,10 +85,16 @@ class WorkoutService {
    * Mudar status (active / inactive / archived)
    */
   static async changeStatus(workoutId, personalId, status) {
-    await WorkoutService.getOwnedWorkout(workoutId, personalId);
+    const before = await WorkoutService.getOwnedWorkout(workoutId, personalId);
     await Workout.update(workoutId, { status });
+    const updated = await Workout.findById(workoutId);
 
-    return Workout.findById(workoutId);
+    // Voltou a ficar ativo (inativo/arquivado → ativo): avisa os alunos
+    if (status === 'active' && before.status !== 'active') {
+      await NotificationEvents.workoutPublished(updated, true);
+    }
+
+    return updated;
   }
 
   /**

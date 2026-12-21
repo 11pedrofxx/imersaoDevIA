@@ -60,7 +60,7 @@ class User {
 
     try {
       const [rows] = await connection.execute(
-        'SELECT id, email, name, type, created_at, updated_at FROM users WHERE id = ?',
+        'SELECT id, email, name, type, email_notifications, created_at, updated_at FROM users WHERE id = ?',
         [id]
       );
 
@@ -80,7 +80,7 @@ class User {
     const connection = await pool.getConnection();
 
     try {
-      const allowedFields = ['name'];
+      const allowedFields = ['name', 'email_notifications'];
       const fields = Object.keys(updates).filter(k => allowedFields.includes(k));
 
       if (fields.length === 0) {

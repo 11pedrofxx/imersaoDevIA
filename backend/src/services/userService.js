@@ -26,6 +26,7 @@ class UserService {
       email: user.email,
       name: user.name,
       type: user.type,
+      email_notifications: Boolean(user.email_notifications),
       created_at: user.created_at,
     };
 
@@ -54,8 +55,12 @@ class UserService {
       throw new NotFoundError('Usuário não encontrado');
     }
 
-    if (data.name !== undefined) {
-      await User.update(userId, { name: data.name });
+    const userChanges = {};
+    if (data.name !== undefined) userChanges.name = data.name;
+    if (data.email_notifications !== undefined) userChanges.email_notifications = data.email_notifications ? 1 : 0;
+
+    if (Object.keys(userChanges).length > 0) {
+      await User.update(userId, userChanges);
     }
 
     if (user.type === 'student') {

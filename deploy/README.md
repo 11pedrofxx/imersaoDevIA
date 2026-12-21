@@ -30,6 +30,12 @@ docker compose --env-file .env.prod -f docker-compose.prod.yml ps
 docker compose --env-file .env.prod -f docker-compose.prod.yml logs -f backend
 ```
 
+## E-mail (recuperação de senha e avisos)
+O backend envia e-mail de boas-vindas, o link de **recuperação de senha** (válido por 60 minutos, uso único) e o aviso de **novo treino** para o aluno (que pode desligar em Notificações).
+Configure o SMTP do seu provedor no `.env.prod` (`SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASSWORD`, `MAIL_FROM`).
+**Sem `SMTP_HOST` nenhum e-mail é enviado** (a API avisa no log) e a recuperação de senha não funciona: configure antes de abrir para usuários.
+Os links usam `https://DOMINIO` (variável `DOMAIN`). Pedidos de redefinição são limitados a 5 por IP + e-mail por hora (`FORGOT_RATE_LIMIT_MAX`).
+
 ## Limite de tentativas (força bruta)
 Em produção o backend limita o login a 10 tentativas por IP + e-mail e 100 por IP a cada 15 minutos, e o cadastro a 20 por IP por hora (resposta `429` com `Retry-After`).
 Atrás do Caddy o IP real vem de `X-Forwarded-For` (o backend confia em 1 proxy; ajuste com `TRUST_PROXY_HOPS`).

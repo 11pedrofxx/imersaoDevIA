@@ -1,6 +1,7 @@
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
 import { Icon } from './Icon';
+import { NotificationBell } from './NotificationBell';
 import { initialsOf } from '../utils/initials';
 
 // Itens da navegação do aluno.
@@ -34,6 +35,7 @@ export function StudentShell({ children }) {
             <Icon name="dumbbell" size={18} />
           </div>
           <span className="ss-brand__name">Academia Training</span>
+          <NotificationBell />
         </div>
 
         <p className="ss-role">Aluno</p>

@@ -46,12 +46,12 @@ router.post('/change-password', verifyToken, AuthController.changePassword);
  * POST /api/auth/forgot-password
  * Solicitar reset de senha
  */
-router.post('/forgot-password', AuthController.forgotPassword);
+router.post('/forgot-password', limiters.forgot, AuthController.forgotPassword);
 
 /**
  * POST /api/auth/reset-password
  * Resetar senha com token
  */
-router.post('/reset-password', AuthController.resetPassword);
+router.post('/reset-password', limiters.reset, AuthController.resetPassword);
 
 module.exports = router;

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { useExecution } from '../hooks/useExecution';
@@ -29,7 +29,7 @@ export default function ExecuteWorkoutPage() {
   const dayParam = Number(searchParams.get('dia'));
   const day = Number.isInteger(dayParam) && dayParam > 0 ? dayParam : undefined;
   const execution = useExecution(workoutId, day);
-  const { exercises, sets, currentIndex, setCurrentIndex, bestByExercise, newRecords } = execution;
+  const { exercises, sets, currentIndex, setCurrentIndex, bestByExercise } = execution;
 
   const [workoutName, setWorkoutName] = useState('');
   const [workoutInfo, setWorkoutInfo] = useState(null);
@@ -61,20 +61,10 @@ export default function ExecuteWorkoutPage() {
   const current = exercises[currentIndex];
   const isLast = currentIndex >= total - 1;
 
-  // Volume e séries contam o que foi salvo nesta sessão
-  const volume = useMemo(
-    () =>
-      Object.values(sets)
-        .flat()
-        .filter((s) => s.saved)
-        .reduce((acc, s) => acc + Number(s.kg || 0) * Number(s.reps || 0), 0),
-    [sets]
-  );
-
   const handleFinish = async () => {
     setIsFinishing(true);
     try {
-      const summary = await execution.finish();
+      const { summary, newRecords, volume } = await execution.finish();
       navigate(`/execucoes/${execution.execution.id}/resumo`, {
         replace: true,
         state: {

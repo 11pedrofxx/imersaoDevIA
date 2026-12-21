@@ -155,6 +155,7 @@ CREATE TABLE users (
   password_hash VARCHAR(255) NOT NULL,
   name VARCHAR(255) NOT NULL,
   type ENUM('personal', 'student') NOT NULL,
+  email_notifications TINYINT(1) NOT NULL DEFAULT 1,  -- 1 = recebe e-mails de aviso (novo treino); e-mails de conta sempre são enviados
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   
@@ -538,6 +539,47 @@ CREATE TABLE exercise_catalog (
 | Pernas | Quadríceps, Posterior, Glúteos, Panturrilha |
 | Core | Abdômen |
 | Cardio | (sem subgrupo; `type = 'cardio'`) |
+
+---
+
+### 3.6.2 Tabelas: `notifications` e `password_reset_tokens`
+
+**`notifications`** — avisos dentro do app (UC016).
+
+```sql
+CREATE TABLE notifications (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  user_id INT NOT NULL,
+  type VARCHAR(50) NOT NULL,        -- student_linked, workout_completed, workout_created, workout_reactivated
+  title VARCHAR(255) NOT NULL,
+  body VARCHAR(500) NULL,
+  link VARCHAR(255) NULL,           -- rota do app aberta ao clicar (ex.: /meus-treinos/12)
+  read_at TIMESTAMP NULL,           -- NULL = não lida
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT fk_notifications_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+  KEY idx_notifications_user (user_id, read_at, created_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+```
+
+- Cada usuário só acessa as próprias linhas. A lista traz as 50 mais recentes.
+
+**`password_reset_tokens`** — recuperação de senha (UC015).
+
+```sql
+CREATE TABLE password_reset_tokens (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  user_id INT NOT NULL,
+  token_hash CHAR(64) NOT NULL,     -- SHA-256 do token enviado por e-mail (o token em si nunca é guardado)
+  expires_at DATETIME NOT NULL,     -- UTC; validade de 60 minutos
+  used_at DATETIME NULL,            -- preenchido ao usar ou ao ser invalidado por um pedido novo
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT fk_reset_tokens_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+  UNIQUE KEY uk_reset_token_hash (token_hash),
+  KEY idx_reset_tokens_user (user_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+```
+
+- Token utilizável: `used_at IS NULL AND expires_at > UTC_TIMESTAMP()`. Pedido novo e senha redefinida invalidam os tokens abertos do usuário.
 
 ---
 

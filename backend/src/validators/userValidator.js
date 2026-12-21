@@ -22,6 +22,9 @@ const updateProfileSchema = Joi.object({
     'number.min': 'Peso deve ser de no mínimo 30 kg',
     'number.max': 'Peso deve ser de no máximo 300 kg',
   }),
+  email_notifications: Joi.boolean().messages({
+    'boolean.base': 'Preferência de e-mail deve ser verdadeiro ou falso',
+  }),
   specialty: Joi.string().trim().max(255).allow('', null).messages({
     'string.max': 'Especialidade deve ter máximo 255 caracteres',
   }),

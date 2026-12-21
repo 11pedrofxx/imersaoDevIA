@@ -3,6 +3,8 @@
 process.env.LOGIN_RATE_LIMIT_MAX = '3';
 process.env.LOGIN_IP_RATE_LIMIT_MAX = '8';
 process.env.REGISTER_RATE_LIMIT_MAX = '4';
+process.env.FORGOT_RATE_LIMIT_MAX = '2';
+process.env.RESET_RATE_LIMIT_MAX = '3';
 
 const { describe, it, before, after } = require('node:test');
 const assert = require('node:assert/strict');
@@ -38,6 +40,24 @@ describe('limite de tentativas (força bruta)', () => {
     }
     assert.ok(statuses.slice(0, 4).every((s) => s === 201), statuses.join(','));
     assert.ok(statuses.slice(4).every((s) => s === 429), statuses.join(','));
+  });
+
+  it('recuperação de senha: após 2 pedidos para o mesmo e-mail, bloqueia com 429', async () => {
+    const email = uniqueEmail('forgot');
+    const statuses = [];
+    for (let i = 0; i < 4; i++) statuses.push((await api('POST', '/api/auth/forgot-password', { body: { email } })).status);
+    assert.deepEqual(statuses, [200, 200, 429, 429]);
+
+    const other = await api('POST', '/api/auth/forgot-password', { body: { email: uniqueEmail('forgot2') } });
+    assert.equal(other.status, 200, 'outro e-mail não é afetado');
+  });
+
+  it('redefinição: após 3 tentativas com token errado, bloqueia com 429 (impede adivinhar tokens)', async () => {
+    const statuses = [];
+    for (let i = 0; i < 5; i++) {
+      statuses.push((await api('POST', '/api/auth/reset-password', { body: { token: 'a'.repeat(64), newPassword: 'senha-nova-123', confirmPassword: 'senha-nova-123' } })).status);
+    }
+    assert.deepEqual(statuses, [400, 400, 400, 429, 429]);
   });
 
   it('rotas fora da autenticação não são limitadas', async () => {

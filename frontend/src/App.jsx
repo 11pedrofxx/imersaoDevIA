@@ -16,6 +16,9 @@ import MyRecordsPage from './pages/MyRecordsPage'
 import HistoryPage from './pages/HistoryPage'
 import RecordDetailsPage from './pages/RecordDetailsPage'
 import ProfilePage from './pages/ProfilePage'
+import NotificationsPage from './pages/NotificationsPage'
+import ForgotPasswordPage from './pages/ForgotPasswordPage'
+import ResetPasswordPage from './pages/ResetPasswordPage'
 
 function App() {
   return (
@@ -25,6 +28,8 @@ function App() {
           {/* Auth Routes */}
           <Route path="/login" element={<LoginPage />} />
           <Route path="/register" element={<RegisterPage />} />
+          <Route path="/esqueci-senha" element={<ForgotPasswordPage />} />
+          <Route path="/redefinir-senha" element={<ResetPasswordPage />} />
           <Route path="/codigo-personal" element={<PersonalCodePage />} />
 
           {/* Personal Routes */}
@@ -96,6 +101,15 @@ function App() {
             element={
               <ProtectedRoute requiredRole="student">
                 <RecordDetailsPage />
+              </ProtectedRoute>
+            }
+          />
+
+          <Route
+            path="/notificacoes"
+            element={
+              <ProtectedRoute>
+                <NotificationsPage />
               </ProtectedRoute>
             }
           />

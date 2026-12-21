@@ -548,33 +548,70 @@
 **Ator Principal:** Personal ou Aluno (esqueceu a senha)
 
 **Precondições:**
-- Usuário possui conta registrada
 - Usuário está deslogado
-- Email associado à conta existe
+- O servidor tem SMTP configurado (sem ele nenhum e-mail é enviado)
 
 **Fluxo Principal:**
-1. Usuário na tela de login clica em "Esqueci minha senha"
-2. Preenche seu email
-3. Clica em "Enviar Link de Recuperação"
-4. Sistema valida email
-5. Sistema envia email com link de recuperação
-6. Usuário clica no link no email
-7. Sistema abre página para resetar senha
-8. Usuário preenche nova senha (2x confirmação)
-9. Clica em "Redefinir Senha"
-10. Sistema valida e atualiza a senha
-11. Usuário é redirecionado para login com mensagem de sucesso
+1. Usuário na tela de login clica em "Esqueceu sua senha?"
+2. Preenche seu e-mail e clica em "Enviar link"
+3. Sistema valida o formato do e-mail
+4. Sistema mostra **sempre** a mesma mensagem ("Se o e-mail estiver cadastrado, você receberá o link em instantes"), exista ou não a conta
+5. Se a conta existe, o sistema envia um e-mail com um link de uso único, válido por **60 minutos**
+6. Usuário abre o link e informa a nova senha (mínimo 8 caracteres) duas vezes
+7. Sistema valida, atualiza a senha e invalida todos os links em aberto do usuário
+8. Usuário é redirecionado para o login com a mensagem "Senha redefinida"
 
-**Fluxo Alternativo (Email não encontrado):**
-- 4a. Email não existe → Exibe "Email não registrado"
+**Regras de segurança:**
+- O sistema não revela se um e-mail tem conta (mesma resposta e mesmo código HTTP)
+- O token enviado por e-mail é aleatório (32 bytes); o banco guarda só o hash (SHA-256), então ler a tabela não permite usar o link
+- Um pedido novo invalida os links anteriores
+- Pedidos de redefinição e tentativas de usar token são limitados por IP (em produção)
 
-**Fluxo Alternativo (Link Expirado):**
-- 6a. Link expirou → Exibe "Link inválido ou expirado"
-- 6b. Usuário volta e clica em "Esqueci minha senha" novamente
+**Fluxo Alternativo (Link inválido, usado ou expirado):**
+- 6a. Exibe "Link inválido ou expirado. Peça um novo link." com atalho para pedir outro
 
 **Pós-condições:**
-- Senha resetada
-- Usuário pode fazer login com nova senha
+- Senha redefinida e o link usado deixa de valer
+- Usuário pode fazer login com a nova senha
+
+---
+
+## 16. UC016: Receber Notificações
+
+**Ator Principal:** Personal ou Aluno
+
+**Precondições:**
+- Usuário está autenticado
+
+**Eventos que geram aviso:**
+
+| Evento | Quem recebe | No app | Por e-mail |
+|--------|-------------|:------:|:----------:|
+| Aluno entra pelo código do personal | Personal | ✅ | – |
+| Aluno conclui um treino (informa treino, dia do calendário, exercícios e duração) | Personal | ✅ | – |
+| Personal cria um treino | Alunos vinculados a ele | ✅ | ✅ |
+| Personal reativa um treino (inativo/arquivado → ativo) | Alunos vinculados a ele | ✅ | ✅ |
+| Cadastro | O próprio usuário | – | ✅ (boas-vindas) |
+| Pedido de redefinição de senha | O próprio usuário | – | ✅ |
+
+**Fluxo Principal:**
+1. Usuário vê o sino com o número de avisos não lidos (barra superior do personal; barra lateral do aluno no computador; topo do dashboard e linha "Notificações" no Perfil no celular)
+2. Clica no sino e abre a lista, com os mais recentes primeiro e os não lidos destacados
+3. Clica em um aviso: ele é marcado como lido e o app abre o destino (ex.: o treino novo)
+4. Pode usar "Marcar todas como lidas"
+
+**Preferências:**
+- O aluno pode desligar os **e-mails de avisos** (novo treino) em Notificações. Os avisos no app continuam
+- E-mails da conta (boas-vindas e senha) são sempre enviados
+
+**Regras:**
+- Cada usuário só vê e altera as próprias notificações
+- Criar ou editar o treino não avisa a si mesmo; editar um treino ou seus exercícios não gera aviso
+- Um aviso ou e-mail que falha nunca impede a ação que o gerou
+- Push (celular) fica para o app mobile
+
+**Pós-condições:**
+- Avisos lidos deixam de contar no sino
 
 ---
 
@@ -601,6 +638,7 @@
 - ✅ UC006: Remover Aluno
 - ✅ UC014: Logout
 - ✅ UC015: Recuperar Senha
+- ✅ UC016: Receber Notificações
 
 ### Aluno
 - ✅ UC002: Registrar (com Google + Redirect para Código)
@@ -612,6 +650,7 @@
 - ✅ UC012: Visualizar Records de Exercícios
 - ✅ UC014: Logout
 - ✅ UC015: Recuperar Senha
+- ✅ UC016: Receber Notificações
 
 ---
 

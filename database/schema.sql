@@ -16,6 +16,8 @@ CREATE TABLE users (
   password_hash VARCHAR(255) NOT NULL,
   name VARCHAR(255) NOT NULL,
   type ENUM('personal', 'student') NOT NULL,
+  -- 1 = recebe e-mails de aviso (ex.: novo treino); e-mails de conta (boas-vindas, senha) sempre são enviados
+  email_notifications TINYINT(1) NOT NULL DEFAULT 1,
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   UNIQUE KEY uk_email (email),
@@ -200,3 +202,37 @@ CREATE TABLE exercise_best_records (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ============ Fim do Schema ============
+
+
+-- ============ NOTIFICATIONS (avisos dentro do app) ============
+CREATE TABLE notifications (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  user_id INT NOT NULL,
+  -- student_linked, workout_completed, workout_created, workout_reactivated
+  type VARCHAR(50) NOT NULL,
+  title VARCHAR(255) NOT NULL,
+  body VARCHAR(500) NULL,
+  -- rota do app aberta ao clicar (ex.: /meus-treinos/12)
+  link VARCHAR(255) NULL,
+  read_at TIMESTAMP NULL,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT fk_notifications_user FOREIGN KEY (user_id)
+    REFERENCES users(id) ON DELETE CASCADE ON UPDATE CASCADE,
+  KEY idx_notifications_user (user_id, read_at, created_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+
+-- ============ PASSWORD_RESET_TOKENS (recuperação de senha) ============
+-- Guarda só o hash (SHA-256) do token enviado por e-mail; uso único e validade curta (UTC).
+CREATE TABLE password_reset_tokens (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  user_id INT NOT NULL,
+  token_hash CHAR(64) NOT NULL,
+  expires_at DATETIME NOT NULL,
+  used_at DATETIME NULL,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT fk_reset_tokens_user FOREIGN KEY (user_id)
+    REFERENCES users(id) ON DELETE CASCADE ON UPDATE CASCADE,
+  UNIQUE KEY uk_reset_token_hash (token_hash),
+  KEY idx_reset_tokens_user (user_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

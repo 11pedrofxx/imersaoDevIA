@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { ExecutionService, RecordService } from '../services/executionService';
 
 /**
@@ -20,6 +20,12 @@ export function useExecution(workoutId, day) {
   const [newRecords, setNewRecords] = useState({});
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState(null);
+
+  // Valores consolidados fora do estado de tela: o resumo precisa deles mesmo que o aluno toque em
+  // "Finalizar" antes de a tela redesenhar. `pending` guarda as séries ainda sendo gravadas.
+  const pendingRef = useRef(new Set());
+  const newRecordsRef = useRef({});
+  const volumeRef = useRef(0);
 
   useEffect(() => {
     let cancelled = false;
@@ -97,26 +103,35 @@ export function useExecution(workoutId, day) {
         throw new Error('Informe uma carga válida.');
       }
 
-      const result = await ExecutionService.recordSet(execution.id, {
+      const saving = ExecutionService.recordSet(execution.id, {
         exercise_id: exerciseId,
         series_done: set.serie,
         reps_done: reps,
         load: kg,
       });
+      pendingRef.current.add(saving);
+
+      let result;
+      try {
+        result = await saving;
+      } finally {
+        pendingRef.current.delete(saving);
+      }
 
       updateSet(exerciseId, index, { saved: true });
+      volumeRef.current += (kg ?? 0) * reps;
 
       if (result.is_new_record) {
+        const record = {
+          exerciseId,
+          load: result.best.current.best_load,
+          reps: result.best.current.best_reps,
+          previous: result.best.previous,
+        };
+
+        newRecordsRef.current = { ...newRecordsRef.current, [exerciseId]: record };
         setBestByExercise((prev) => ({ ...prev, [exerciseId]: result.best.current }));
-        setNewRecords((prev) => ({
-          ...prev,
-          [exerciseId]: {
-            exerciseId,
-            load: result.best.current.best_load,
-            reps: result.best.current.best_reps,
-            previous: result.best.previous,
-          },
-        }));
+        setNewRecords((prev) => ({ ...prev, [exerciseId]: record }));
       }
 
       return result;
@@ -127,8 +142,20 @@ export function useExecution(workoutId, day) {
   /**
    * Finaliza no servidor. Devolve o resumo (tempo, mínimos) para a tela de resumo.
    */
+  /**
+   * Finaliza no servidor. Antes, espera as séries ainda em gravação (senão a finalização poderia chegar
+   * primeiro e a série seria recusada). Devolve o resumo com os records e o volume já consolidados.
+   */
   const finish = useCallback(async () => {
-    return ExecutionService.finish(execution.id);
+    await Promise.allSettled([...pendingRef.current]);
+
+    const summary = await ExecutionService.finish(execution.id);
+
+    return {
+      summary,
+      newRecords: Object.values(newRecordsRef.current),
+      volume: volumeRef.current,
+    };
   }, [execution]);
 
   return {

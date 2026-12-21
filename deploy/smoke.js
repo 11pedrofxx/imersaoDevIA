@@ -89,6 +89,11 @@ async function main() {
   r = await call('POST', '/api/personals/link-student', studentToken, { code });
   check('vincular aluno ao personal', r.status === 201, `${r.status} ${r.body.error ?? ''}`);
 
+  // O aluno se vinculou depois da criação do treino: desativa e reativa para gerar o aviso de treino reativado
+  await call('PATCH', `/api/workouts/${workoutId}/status`, personalToken, { status: 'inactive' });
+  r = await call('PATCH', `/api/workouts/${workoutId}/status`, personalToken, { status: 'active' });
+  check('reativar treino', r.status === 200, `${r.status}`);
+
   r = await call('GET', '/api/students/my-personals', studentToken);
   const personalId = r.body.data?.[0]?.personal_id;
   check('aluno vê o personal vinculado', r.status === 200 && !!personalId, `${r.status}`);
@@ -120,6 +125,15 @@ async function main() {
 
   r = await call('GET', '/api/executions/history', studentToken);
   check('histórico de execuções', r.status === 200 && r.body.data?.length === 1, `${r.status}`);
+
+  r = await call('GET', '/api/notifications', personalToken);
+  check('personal recebeu aviso do vínculo e da execução', r.status === 200 && r.body.data?.items?.some((n) => n.type === 'student_linked') && r.body.data.items.some((n) => n.type === 'workout_completed'), `${r.status}`);
+
+  r = await call('GET', '/api/notifications/unread-count', studentToken);
+  check('aluno recebeu aviso de novo treino', r.status === 200 && r.body.data?.unread_count >= 1, `${r.status} ${r.body.data?.unread_count}`);
+
+  r = await call('POST', '/api/auth/forgot-password', null, { email: `smoke-inexistente-${stamp}@example.com` });
+  check('recuperação de senha responde sem revelar se a conta existe', r.status === 200, `${r.status}`);
 
   r = await call('GET', '/api/users/profile', studentToken);
   check('perfil do aluno', r.status === 200 && r.body.data?.email === studentEmail, `${r.status}`);

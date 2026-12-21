@@ -58,7 +58,8 @@ const isProduction = () => process.env.NODE_ENV === 'production';
  * Limitadores de autenticação. Em produção vêm ligados por padrão; fora dela ficam desligados
  * (testes e desenvolvimento criam muitos usuários), a menos que a variável seja definida.
  * Variáveis: LOGIN_RATE_LIMIT_MAX (por IP + e-mail), LOGIN_IP_RATE_LIMIT_MAX (por IP),
- * REGISTER_RATE_LIMIT_MAX (por IP, 1 hora), AUTH_RATE_LIMIT_WINDOW_MS (janela do login).
+ * REGISTER_RATE_LIMIT_MAX (por IP, 1 hora), AUTH_RATE_LIMIT_WINDOW_MS (janela do login),
+ * FORGOT_RATE_LIMIT_MAX (pedidos de redefinição por IP + e-mail, 1 hora) e RESET_RATE_LIMIT_MAX (por IP, 1 hora).
  */
 function createAuthLimiters() {
   const windowMs = envInt('AUTH_RATE_LIMIT_WINDOW_MS', 15 * MINUTE);
@@ -75,6 +76,18 @@ function createAuthLimiters() {
       windowMs,
       keyFn: (req) => req.ip,
       message: 'Muitas tentativas de login. Aguarde alguns minutos e tente de novo.',
+    }),
+    forgot: createRateLimiter({
+      max: envInt('FORGOT_RATE_LIMIT_MAX', isProduction() ? 5 : 0),
+      windowMs: 60 * MINUTE,
+      keyFn: (req) => `${req.ip}|${String(req.body?.email ?? '').toLowerCase()}`,
+      message: 'Muitos pedidos de redefinição de senha. Tente novamente mais tarde.',
+    }),
+    reset: createRateLimiter({
+      max: envInt('RESET_RATE_LIMIT_MAX', isProduction() ? 20 : 0),
+      windowMs: 60 * MINUTE,
+      keyFn: (req) => req.ip,
+      message: 'Muitas tentativas. Tente novamente mais tarde.',
     }),
     register: createRateLimiter({
       max: envInt('REGISTER_RATE_LIMIT_MAX', isProduction() ? 20 : 0),

@@ -1,6 +1,7 @@
 const Personal = require('../models/Personal');
 const PersonalCode = require('../models/PersonalCode');
 const PersonalStudent = require('../models/PersonalStudent');
+const NotificationEvents = require('./notificationEvents');
 const User = require('../models/User');
 const CodeService = require('./codeService');
 const { NotFoundError, ConflictError } = require('../utils/errors');
@@ -60,7 +61,10 @@ class PersonalService {
       throw new ConflictError('Você já está vinculado a este personal');
     }
 
-    return PersonalStudent.create(personal.id, studentId, code);
+    const link = await PersonalStudent.create(personal.id, studentId, code);
+    await NotificationEvents.studentLinked(studentId, personal.id);
+
+    return link;
   }
 
   /**

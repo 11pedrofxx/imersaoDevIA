@@ -17,6 +17,13 @@ function monthStart(yearMonth) {
   return `${yearMonth}-01`;
 }
 
+const WEEKDAY_NAMES = ['Segunda-feira', 'Terça-feira', 'Quarta-feira', 'Quinta-feira', 'Sexta-feira', 'Sábado', 'Domingo'];
+
+/** Nome do dia para textos: "Terça-feira" (semanal) ou "dia 7" (mensal). */
+function dayName(period, day) {
+  return period === 'month' ? `dia ${day}` : WEEKDAY_NAMES[day - 1];
+}
+
 /**
  * Maior dia válido no calendário do treino:
  * semanal = 7 (segunda a domingo); mensal = dias do mês de referência.
@@ -43,4 +50,4 @@ function assertValidDay(workout, day) {
   }
 }
 
-module.exports = { currentMonth, daysInMonth, monthStart, maxDay, assertValidDay };
+module.exports = { currentMonth, daysInMonth, monthStart, maxDay, assertValidDay, dayName };

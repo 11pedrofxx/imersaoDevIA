@@ -7,6 +7,7 @@ import { RecordService } from '../services/executionService';
 import { useAuth } from '../hooks/useAuth';
 import { StudentShell } from '../components/StudentShell';
 import { Icon } from '../components/Icon';
+import { NotificationBell } from '../components/NotificationBell';
 import { PERIOD_LABELS, dayLabel, dayShortName, formatDate, hasCalendar, todayDay } from '../constants/workout';
 
 function todayLabel() {
@@ -142,7 +143,10 @@ export default function StudentDashboardPage() {
             <p className="ss-eyebrow">{todayLabel()}</p>
             <h1 className="ss-title">Olá, {firstName}</h1>
           </div>
-          <div className="ss-greeting__avatar">{user?.name?.[0]?.toUpperCase() ?? ''}</div>
+          <div className="ss-greeting__actions">
+            <NotificationBell />
+            <div className="ss-greeting__avatar">{user?.name?.[0]?.toUpperCase() ?? ''}</div>
+          </div>
         </header>
 
         <div className="ss-stats">

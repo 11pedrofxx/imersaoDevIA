@@ -101,6 +101,21 @@
     width: 100%;
   }
 
+  /* Sino no canto superior direito, ao lado do título (em vez de ocupar uma linha sozinho) */
+  .topbar {
+    position: relative;
+  }
+
+  .topbar__title {
+    padding-right: 52px;
+  }
+
+  .topbar__actions .bell {
+    position: absolute;
+    top: 16px;
+    right: 16px;
+  }
+
   .topbar__actions .search {
     flex: 1 1 100%;
   }

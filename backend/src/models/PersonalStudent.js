@@ -91,6 +91,30 @@ class PersonalStudent {
   }
 
   /**
+   * Contas (usuários) dos alunos vinculados a um personal, para avisos
+   * @param {number} personalId
+   * @returns {Promise<{user_id: number, name: string, email: string, email_notifications: number}[]>}
+   */
+  static async findStudentUsers(personalId) {
+    const connection = await pool.getConnection();
+
+    try {
+      const [rows] = await connection.execute(
+        `SELECT u.id AS user_id, u.name, u.email, u.email_notifications
+         FROM personal_student ps
+         JOIN students s ON s.id = ps.student_id
+         JOIN users u ON u.id = s.user_id
+         WHERE ps.personal_id = ?`,
+        [personalId]
+      );
+
+      return rows;
+    } finally {
+      connection.release();
+    }
+  }
+
+  /**
    * Personals vinculados a um aluno
    * @param {number} studentId
    * @returns {Promise<object[]>}

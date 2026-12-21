@@ -3,6 +3,9 @@ const Personal = require('../models/Personal');
 const Student = require('../models/Student');
 const PersonalCode = require('../models/PersonalCode');
 const { hashPassword, comparePassword } = require('../utils/password');
+const PasswordResetService = require('./passwordResetService');
+const MailService = require('./mailService');
+const emailTemplates = require('./emailTemplates');
 const { generateAccessToken, generateRefreshToken, verifyRefreshToken } = require('../utils/jwt');
 const { generatePersonalCode } = require('../utils/codeGenerator');
 const { ValidationError, ConflictError, AuthenticationError, NotFoundError } = require('../utils/errors');
@@ -42,6 +45,9 @@ class AuthService {
 
     // Gerar tokens
     const payload = { userId: user.id, type: 'personal', personalId: personal.id };
+    // E-mail de boas-vindas: não espera nem falha o cadastro se o envio der erro
+    MailService.sendSafely({ to: user.email, ...emailTemplates.welcome(user, MailService.appUrl()) });
+
     const accessToken = generateAccessToken(payload);
     const refreshToken = generateRefreshToken(payload);
 
@@ -86,6 +92,9 @@ class AuthService {
 
     // Gerar tokens
     const payload = { userId: user.id, type: 'student', studentId: student.id };
+    // E-mail de boas-vindas: não espera nem falha o cadastro se o envio der erro
+    MailService.sendSafely({ to: user.email, ...emailTemplates.welcome(user, MailService.appUrl()) });
+
     const accessToken = generateAccessToken(payload);
     const refreshToken = generateRefreshToken(payload);
 
@@ -224,36 +233,24 @@ class AuthService {
   }
 
   /**
-   * Solicitar reset de senha (futuro - enviar email)
+   * Pedir redefinição de senha: envia o link por e-mail se a conta existir (não revela se existe)
    * @param {string} email - Email do usuário
-   * @returns {Promise<boolean>} true se email existe
+   * @returns {Promise<boolean>} sempre true
    */
   static async forgotPassword(email) {
-    const user = await User.findByEmail(email);
-
-    if (!user) {
-      // Por segurança, não revelamos se email existe ou não
-      return true;
-    }
-
-    // TODO: Enviar email com link de reset
-    console.log(`Email de reset enviado para ${email}`);
-
+    await PasswordResetService.request(email);
     return true;
   }
 
   /**
-   * Resetar senha (futuro - com token de email)
+   * Redefinir a senha com o token recebido por e-mail
    * @param {string} token - Token do email
    * @param {string} newPassword - Nova senha
    * @returns {Promise<boolean>} true se atualizado
    */
   static async resetPassword(token, newPassword) {
-    // TODO: Validar token (implementar com Redis ou DB)
-    // TODO: Encontrar usuário associado ao token
-    // TODO: Atualizar senha
-
-    throw new Error('Método não implementado ainda');
+    await PasswordResetService.reset(token, newPassword);
+    return true;
   }
 }
 

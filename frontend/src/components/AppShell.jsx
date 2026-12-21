@@ -1,6 +1,7 @@
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
 import { Icon } from './Icon';
+import { NotificationBell } from './NotificationBell';
 
 // Itens do design: só "Treinos" existe hoje; os demais chegam nas fases 1.5 e 1.11
 const NAV_ITEMS = [
@@ -93,6 +94,7 @@ export function AppShell({ eyebrow, title, search, actions, children }) {
           <div className="topbar__actions">
             {search}
             {actions}
+            <NotificationBell />
             <span className="avatar avatar--topbar" aria-hidden="true">
               {initialsOf(user?.name)}
             </span>

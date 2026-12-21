@@ -6,6 +6,7 @@ const ExerciseRecord = require('../models/ExerciseRecord');
 const RecordService = require('./recordService');
 const { NotFoundError, ConflictError, ValidationError } = require('../utils/errors');
 const { assertValidDay } = require('../utils/calendar');
+const NotificationEvents = require('./notificationEvents');
 
 class ExecutionService {
   /**
@@ -129,13 +130,17 @@ class ExecutionService {
       };
     });
 
-    return {
+    const summary = {
       execution: finished,
       duration: finished.duration,
       exercises_total: exercises.length,
       exercises_completed: items.filter((i) => i.completed).length,
       items,
     };
+
+    await NotificationEvents.workoutCompleted(studentId, finished, summary);
+
+    return summary;
   }
 }
 
