@@ -91,6 +91,26 @@ class PersonalStudent {
   }
 
   /**
+   * Quantos alunos vieram de cada código (code_used) do personal
+   * @param {number} personalId
+   * @returns {Promise<{code_used: string, total: number}[]>}
+   */
+  static async countByCode(personalId) {
+    const connection = await pool.getConnection();
+
+    try {
+      const [rows] = await connection.execute(
+        'SELECT code_used, COUNT(*) AS total FROM personal_student WHERE personal_id = ? GROUP BY code_used',
+        [personalId]
+      );
+
+      return rows.map((row) => ({ code_used: row.code_used, total: Number(row.total) }));
+    } finally {
+      connection.release();
+    }
+  }
+
+  /**
    * Contas (usuários) dos alunos vinculados a um personal, para avisos
    * @param {number} personalId
    * @returns {Promise<{user_id: number, name: string, email: string, email_notifications: number}[]>}

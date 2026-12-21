@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import StudentManagementService from '../services/studentManagementService';
 import ReportService from '../services/reportService';
@@ -25,6 +25,8 @@ const STATUS = {
  */
 export default function StudentsPage() {
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const codeFilter = (searchParams.get('codigo') ?? '').toUpperCase();
   const [students, setStudents] = useState(null);
   const [query, setQuery] = useState('');
   const [importOpen, setImportOpen] = useState(false);
@@ -48,10 +50,12 @@ export default function StudentsPage() {
   }, [load]);
 
   const filtered = useMemo(() => {
+    if (!students) return students;
     const q = query.trim().toLowerCase();
-    if (!q || !students) return students;
-    return students.filter((s) => s.name.toLowerCase().includes(q) || s.email.toLowerCase().includes(q));
-  }, [students, query]);
+    const byCode = codeFilter ? students.filter((s) => s.code_used === codeFilter) : students;
+    if (!q) return byCode;
+    return byCode.filter((s) => s.name.toLowerCase().includes(q) || s.email.toLowerCase().includes(q));
+  }, [students, query, codeFilter]);
 
   const search = (
     <label className="search">
@@ -71,10 +75,17 @@ export default function StudentsPage() {
           <Button variant="secondary" onClick={() => setImportOpen(true)}>Importar CSV</Button>
         </div>
 
+        {codeFilter && (
+          <p className="stu-filter">
+            Alunos do código <strong>{codeFilter}</strong>
+            <button type="button" className="imp__link" onClick={() => setSearchParams({})}>Mostrar todos</button>
+          </p>
+        )}
+
         {students !== null && students.length === 0 && (
           <p className="empty-state">
             Nenhum aluno ainda. Compartilhe seu código com os alunos ou importe uma lista em CSV.{' '}
-            <Link to="/codigo-personal" className="link">Ver meu código</Link>
+            <Link to="/codigos" className="link">Ver meu código</Link>
           </p>
         )}
 

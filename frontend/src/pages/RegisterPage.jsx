@@ -9,7 +9,8 @@ import { Card, CardHeader, CardBody, CardFooter } from '../components/Card';
 export default function RegisterPage() {
   const navigate = useNavigate();
   const { registerPersonal, registerStudent, error: authError } = useAuth();
-  const [userType, setUserType] = useState(null); // null, 'personal', 'student'
+  // null, 'personal', 'student'. Quem chega por um link de convite já começa como aluno
+  const [userType, setUserType] = useState(() => (sessionStorage.getItem('inviteCode') ? 'student' : null));
   const [formError, setFormError] = useState('');
 
   const initialValues = {

@@ -7,6 +7,13 @@ import { Icon } from '../components/Icon';
 import { initialsOf } from '../utils/initials';
 
 const CODE_LENGTH = 6;
+export const INVITE_KEY = 'inviteCode';
+
+/** Código vindo de um link de convite (guardado até o aluno se vincular) */
+function savedInvite() {
+  const value = (sessionStorage.getItem(INVITE_KEY) ?? '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+  return value.length === CODE_LENGTH ? value : '';
+}
 
 /**
  * Tela "Último passo" do aluno sem personal (Figma: "Vincular Personal (aluno sem personal)").
@@ -14,7 +21,7 @@ const CODE_LENGTH = 6;
  */
 export default function PersonalCodePage() {
   const navigate = useNavigate();
-  const [code, setCode] = useState('');
+  const [code, setCode] = useState(savedInvite);
   const [personal, setPersonal] = useState(null);
   const [isLooking, setIsLooking] = useState(false);
   const [isLinking, setIsLinking] = useState(false);
@@ -57,6 +64,7 @@ export default function PersonalCodePage() {
     setIsLinking(true);
     try {
       await PersonalService.linkStudent(code);
+      sessionStorage.removeItem(INVITE_KEY);
       toast.success(`Vinculado a ${personal.name}`);
       navigate('/treinos', { replace: true });
     } catch (err) {

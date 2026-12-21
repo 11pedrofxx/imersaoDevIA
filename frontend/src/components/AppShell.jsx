@@ -8,7 +8,7 @@ const NAV_ITEMS = [
   { label: 'Alunos', icon: 'users', to: '/alunos', match: ['/alunos'] },
   { label: 'Treinos', icon: 'dumbbell-nav', to: '/dashboard', match: ['/dashboard', '/treinos'] },
   { label: 'Relatórios', icon: 'chart', iconActive: 'chart-accent', to: '/relatorios', match: ['/relatorios'] },
-  { label: 'Códigos', icon: 'hash', to: null },
+  { label: 'Códigos', icon: 'hash', iconActive: 'hash-accent', to: '/codigos', match: ['/codigos'] },
   { label: 'Perfil', icon: 'user', to: null },
 ];
 

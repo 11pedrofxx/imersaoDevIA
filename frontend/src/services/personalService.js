@@ -20,6 +20,21 @@ async function request(promise) {
 
 class PersonalService {
   /**
+   * Códigos do personal logado: o ativo, todos os criados (com quantos alunos entraram por cada um)
+   * e os totais de alunos (fase "Códigos do personal").
+   */
+  static getMyCode() {
+    return request(api.get('/personals/my-code'));
+  }
+
+  /**
+   * Gera um novo código. O anterior deixa de aceitar novos alunos, mas ninguém é desvinculado.
+   */
+  static generateCode() {
+    return request(api.post('/personals/generate-code'));
+  }
+
+  /**
    * Dados do personal dono do código ativo (aluno)
    * @param {string} code
    */

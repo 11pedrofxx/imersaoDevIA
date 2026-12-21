@@ -161,6 +161,9 @@ async function main() {
   r = await call('GET', `/api/executions/suggestions/${workoutId}`, personalToken);
   check('personal não acessa as sugestões do aluno', r.status === 401 || r.status === 403, `${r.status}`);
 
+  r = await call('GET', '/api/personals/my-code', personalToken);
+  check('códigos do personal com a contagem de alunos por código', r.status === 200 && r.body.data?.history?.some((h) => h.is_active && h.students_count >= 1) && r.body.data.students_total >= 1, `${r.status}`);
+
   r = await call('POST', '/api/auth/forgot-password', null, { email: `smoke-inexistente-${stamp}@example.com` });
   check('recuperação de senha responde sem revelar se a conta existe', r.status === 200, `${r.status}`);
 

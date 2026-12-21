@@ -9,13 +9,27 @@ const { NotFoundError, ConflictError } = require('../utils/errors');
 
 class PersonalService {
   /**
-   * Código atual do personal e histórico (códigos antigos, para auditoria)
+   * Código atual do personal e todos os códigos já criados (histórico para auditoria), cada um com
+   * quantos alunos se vincularam por ele. `students_imported` são alunos vindos da importação CSV
+   * (não usaram código) e `students_total` todos os alunos vinculados.
    */
   static async getMyCode(personalId) {
     const personal = await PersonalService.getPersonalOrFail(personalId);
-    const history = await PersonalCode.findByPersonal(personalId);
+    const [codes, counts] = await Promise.all([PersonalCode.findByPersonal(personalId), PersonalStudent.countByCode(personalId)]);
+    const byCode = new Map(counts.map((c) => [c.code_used, c.total]));
 
-    return { code: personal.code, history };
+    const history = codes.map((item) => ({
+      ...item,
+      is_active: item.code === personal.code,
+      students_count: byCode.get(item.code) ?? 0,
+    }));
+
+    return {
+      code: personal.code,
+      history,
+      students_total: counts.reduce((sum, c) => sum + c.total, 0),
+      students_imported: byCode.get('IMPORTACAO') ?? 0,
+    };
   }
 
   /**

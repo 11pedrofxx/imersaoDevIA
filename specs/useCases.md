@@ -149,17 +149,20 @@
 - Personal já tem conta criada (tem código gerado)
 
 **Fluxo Principal:**
-1. Personal acessa a seção "Meus Dados" ou "Configurações"
-2. Visualiza seu código atual (ex: ABC123XYZ)
-3. Pode copiar o código para compartilhar com alunos
-4. Pode clicar em "Gerar Novo Código" para criar um código adicional
+1. Personal abre "Códigos" no menu (tela "Seus códigos")
+2. Visualiza o código ativo em destaque, com quantos alunos entraram por ele e a data de criação
+3. Pode copiar o código, copiar o link de convite (ou compartilhar, no celular) para enviar aos alunos
+4. Vê os códigos anteriores (código, data, alunos vinculados, "Não aceita novos") e "Alunos por código"
+5. "Ver alunos" abre a lista de alunos filtrada por aquele código
+
+**Link de convite:** `/convite/CÓDIGO`. Quem não tem login vai para o cadastro (já como aluno) e o último passo vem com o código preenchido; aluno logado vai direto ao último passo para confirmar o vínculo.
 
 **Fluxo Alternativo (Gerar Novo Código):**
-- 4a. Personal clica em "Gerar Novo Código"
-- 4b. Sistema exibe aviso: "Um novo código será criado. Alunos vinculados com código antigo permanecerão vinculados. Apenas novos alunos usarão este novo código."
+- 4a. Personal clica em "Gerar novo código"
+- 4b. Sistema abre a confirmação (bottom sheet no celular) comparando o código atual e o novo, com o aviso: "Um novo código será criado. Alunos vinculados com código antigo permanecerão vinculados. Apenas novos alunos usarão este novo código."
 - 4c. Personal confirma
 - 4d. Sistema gera novo código (ex: XYZ789DEF) sem desativar o anterior
-- 4e. Personal agora tem 2 códigos ativos:
+- 4e. Personal agora tem um código ativo e um anterior:
    - **Código Antigo (ABC123XYZ)**: Alunos já vinculados continuam vinculados, não aceita novos
    - **Código Novo (XYZ789DEF)**: Apenas para novos alunos
 - 4f. Personal pode ver lista de alunos por código vinculado

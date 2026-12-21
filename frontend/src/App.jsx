@@ -24,6 +24,8 @@ import ReportsPage from './pages/ReportsPage'
 import StudentReportPage from './pages/StudentReportPage'
 import StudentsPage from './pages/StudentsPage'
 import StudentDetailPage from './pages/StudentDetailPage'
+import CodesPage from './pages/CodesPage'
+import InvitePage from './pages/InvitePage'
 
 function App() {
   return (
@@ -64,6 +66,17 @@ function App() {
               </ProtectedRoute>
             }
           />
+
+          <Route
+            path="/codigos"
+            element={
+              <ProtectedRoute requiredRole="personal">
+                <CodesPage />
+              </ProtectedRoute>
+            }
+          />
+
+          <Route path="/convite/:codigo" element={<InvitePage />} />
 
           <Route
             path="/alunos"
