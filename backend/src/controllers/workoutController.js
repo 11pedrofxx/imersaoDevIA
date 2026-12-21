@@ -1,0 +1,116 @@
+const WorkoutService = require('../services/workoutService');
+const workoutValidator = require('../validators/workoutValidator');
+const { validate, parseId } = require('../validators/validate');
+
+class WorkoutController {
+  /**
+   * POST /api/workouts
+   * Criar treino
+   */
+  static async create(req, res, next) {
+    try {
+      const data = validate(req.body || {}, workoutValidator.createWorkoutSchema);
+      const workout = await WorkoutService.createWorkout(req.user.personalId, data);
+
+      res.status(201).json({
+        message: 'Treino criado com sucesso',
+        data: workout,
+      });
+    } catch (err) {
+      next(err);
+    }
+  }
+
+  /**
+   * GET /api/workouts?status=active
+   * Listar treinos do personal logado
+   */
+  static async list(req, res, next) {
+    try {
+      const { status } = validate(req.query, workoutValidator.listWorkoutsQuerySchema);
+      const workouts = await WorkoutService.getWorkouts(req.user.personalId, status);
+
+      res.json({
+        message: 'Treinos listados com sucesso',
+        data: workouts,
+      });
+    } catch (err) {
+      next(err);
+    }
+  }
+
+  /**
+   * GET /api/workouts/:id
+   * Detalhes do treino com exercícios
+   */
+  static async getById(req, res, next) {
+    try {
+      const id = parseId(req.params.id, 'ID do treino');
+      const workout = await WorkoutService.getWorkoutDetails(id, req.user.personalId);
+
+      res.json({
+        message: 'Treino encontrado',
+        data: workout,
+      });
+    } catch (err) {
+      next(err);
+    }
+  }
+
+  /**
+   * PUT /api/workouts/:id
+   * Editar treino
+   */
+  static async update(req, res, next) {
+    try {
+      const id = parseId(req.params.id, 'ID do treino');
+      const data = validate(req.body || {}, workoutValidator.updateWorkoutSchema);
+      const workout = await WorkoutService.updateWorkout(id, req.user.personalId, data);
+
+      res.json({
+        message: 'Treino atualizado com sucesso',
+        data: workout,
+      });
+    } catch (err) {
+      next(err);
+    }
+  }
+
+  /**
+   * DELETE /api/workouts/:id
+   * Deletar treino
+   */
+  static async remove(req, res, next) {
+    try {
+      const id = parseId(req.params.id, 'ID do treino');
+      await WorkoutService.deleteWorkout(id, req.user.personalId);
+
+      res.json({
+        message: 'Treino deletado com sucesso',
+      });
+    } catch (err) {
+      next(err);
+    }
+  }
+
+  /**
+   * PATCH /api/workouts/:id/status
+   * Mudar status do treino
+   */
+  static async changeStatus(req, res, next) {
+    try {
+      const id = parseId(req.params.id, 'ID do treino');
+      const { status } = validate(req.body || {}, workoutValidator.changeStatusSchema);
+      const workout = await WorkoutService.changeStatus(id, req.user.personalId, status);
+
+      res.json({
+        message: 'Status do treino atualizado com sucesso',
+        data: workout,
+      });
+    } catch (err) {
+      next(err);
+    }
+  }
+}
+
+module.exports = WorkoutController;

@@ -124,7 +124,7 @@ CREATE TABLE exercise_records (
   exercise_id INT NOT NULL,
   series_done INT NOT NULL,
   reps_done INT NOT NULL,
-  load DECIMAL(8, 2),
+  `load` DECIMAL(8, 2),
   notes TEXT,
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT fk_er_execution FOREIGN KEY (execution_id)
