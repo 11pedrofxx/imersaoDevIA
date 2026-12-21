@@ -6,6 +6,7 @@ import { AppShell } from '../components/AppShell';
 import { WorkoutRow } from '../components/WorkoutRow';
 import { Icon } from '../components/Icon';
 import { Button } from '../components/Button';
+import { ConfirmDialog } from '../components/ConfirmDialog';
 import { STATUS_TABS } from '../constants/workout';
 import toast from 'react-hot-toast';
 
@@ -57,8 +58,13 @@ export default function DashboardPage() {
     return runAction(() => WorkoutService.changeStatus(workout.id, next));
   };
 
-  const handleDelete = (workout) => {
-    if (!window.confirm(`Excluir o treino "${workout.name}" e todos os seus exercícios?`)) return;
+  const [pendingDelete, setPendingDelete] = useState(null);
+
+  const handleDelete = (workout) => setPendingDelete(workout);
+
+  const confirmDelete = () => {
+    const workout = pendingDelete;
+    setPendingDelete(null);
     return runAction(() => WorkoutService.remove(workout.id));
   };
 
@@ -144,6 +150,19 @@ export default function DashboardPage() {
         <Icon name="eye-info" size={16} />
         <span>Treinos arquivados somem para os alunos, mas o histórico de execuções é mantido.</span>
       </div>
+      <ConfirmDialog
+        open={pendingDelete !== null}
+        title="Excluir treino?"
+        message={
+          pendingDelete
+            ? `O treino "${pendingDelete.name}" e todos os seus exercícios serão excluídos. Essa ação não pode ser desfeita.`
+            : ''
+        }
+        confirmLabel="Excluir treino"
+        danger
+        onConfirm={confirmDelete}
+        onCancel={() => setPendingDelete(null)}
+      />
     </AppShell>
   );
 }

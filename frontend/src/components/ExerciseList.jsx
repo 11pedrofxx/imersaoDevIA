@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { ExerciseForm } from './ExerciseForm';
 import { Icon } from './Icon';
+import { ConfirmDialog } from './ConfirmDialog';
 import toast from 'react-hot-toast';
 
 /**
@@ -14,9 +15,13 @@ export function ExerciseList({ exercises, onUpdate, onDelete }) {
   const [editingId, setEditingId] = useState(null);
   const [deletingId, setDeletingId] = useState(null);
 
-  const handleDelete = async (exercise) => {
-    if (!window.confirm(`Remover o exercício "${exercise.name}"?`)) return;
+  const [pendingDelete, setPendingDelete] = useState(null);
 
+  const handleDelete = (exercise) => setPendingDelete(exercise);
+
+  const confirmDelete = async () => {
+    const exercise = pendingDelete;
+    setPendingDelete(null);
     setDeletingId(exercise.id);
 
     try {
@@ -78,6 +83,15 @@ export function ExerciseList({ exercises, onUpdate, onDelete }) {
           </div>
         )
       )}
+      <ConfirmDialog
+        open={pendingDelete !== null}
+        title="Remover exercício?"
+        message={pendingDelete ? `O exercício "${pendingDelete.name}" será removido deste treino.` : ''}
+        confirmLabel="Remover"
+        danger
+        onConfirm={confirmDelete}
+        onCancel={() => setPendingDelete(null)}
+      />
     </div>
   );
 }

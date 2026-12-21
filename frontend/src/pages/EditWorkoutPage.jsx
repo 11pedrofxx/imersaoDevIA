@@ -7,6 +7,7 @@ import { ExerciseForm } from '../components/ExerciseForm';
 import { ExerciseList } from '../components/ExerciseList';
 import { ExerciseLibrary } from '../components/ExerciseLibrary';
 import { Button } from '../components/Button';
+import { ConfirmDialog } from '../components/ConfirmDialog';
 import { DEFAULT_EXERCISE_REPS, DEFAULT_EXERCISE_SERIES } from '../data/exerciseLibrary';
 import toast from 'react-hot-toast';
 
@@ -29,6 +30,8 @@ export default function EditWorkoutPage() {
   } = useWorkout(id);
 
   const [showAddExercise, setShowAddExercise] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [deleting, setDeleting] = useState(false);
   const [statusBusy, setStatusBusy] = useState(false);
   const [libraryBusy, setLibraryBusy] = useState(false);
 
@@ -70,13 +73,14 @@ export default function EditWorkoutPage() {
   };
 
   const handleDeleteWorkout = async () => {
-    if (!window.confirm(`Excluir o treino "${workout.name}" e todos os seus exercícios?`)) return;
-
+    setDeleting(true);
     try {
       await removeWorkout();
       navigate('/dashboard', { replace: true });
     } catch (err) {
       toast.error(err.message);
+      setDeleting(false);
+      setConfirmDelete(false);
     }
   };
 
@@ -135,7 +139,7 @@ export default function EditWorkoutPage() {
             >
               {isArchived ? 'Reativar treino' : 'Arquivar treino'}
             </Button>
-            <Button size="sm" variant="danger" onClick={handleDeleteWorkout}>
+            <Button size="sm" variant="danger" onClick={() => setConfirmDelete(true)}>
               Excluir treino
             </Button>
           </div>
@@ -176,6 +180,16 @@ export default function EditWorkoutPage() {
 
         <ExerciseLibrary onAdd={handleLibraryAdd} busy={libraryBusy} />
       </div>
+      <ConfirmDialog
+        open={confirmDelete}
+        title="Excluir treino?"
+        message={`O treino "${workout.name}" e todos os seus exercícios serão excluídos. Essa ação não pode ser desfeita.`}
+        confirmLabel="Excluir treino"
+        danger
+        busy={deleting}
+        onConfirm={handleDeleteWorkout}
+        onCancel={() => setConfirmDelete(false)}
+      />
     </AppShell>
   );
 }
