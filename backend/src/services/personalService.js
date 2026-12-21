@@ -1,6 +1,7 @@
 const Personal = require('../models/Personal');
 const PersonalCode = require('../models/PersonalCode');
 const PersonalStudent = require('../models/PersonalStudent');
+const User = require('../models/User');
 const CodeService = require('./codeService');
 const { NotFoundError, ConflictError } = require('../utils/errors');
 
@@ -27,6 +28,21 @@ class PersonalService {
     await Personal.generateNewCode(personal.id, newCode);
 
     return { code: newCode, previous_code: personal.code };
+  }
+
+  /**
+   * Dados públicos do personal dono do código ativo (para o aluno conferir antes de vincular)
+   */
+  static async lookupByCode(code) {
+    const personal = await Personal.findByCode(code);
+
+    if (!personal) {
+      throw new NotFoundError('Código de personal não encontrado');
+    }
+
+    const user = await User.findById(personal.user_id);
+
+    return { personal_id: personal.id, name: user.name, specialty: personal.specialty };
   }
 
   /**

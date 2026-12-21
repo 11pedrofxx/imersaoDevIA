@@ -28,6 +28,20 @@ class PersonalController {
   }
 
   /**
+   * GET /api/personals/lookup/:code
+   * Aluno confere o personal dono do código antes de vincular
+   */
+  static async lookupByCode(req, res, next) {
+    try {
+      const { code } = validate({ code: req.params.code }, personalValidator.linkStudentSchema);
+      const data = await PersonalService.lookupByCode(code);
+      res.json({ message: 'Personal encontrado', data });
+    } catch (err) {
+      next(err);
+    }
+  }
+
+  /**
    * POST /api/personals/link-student
    * Aluno vincula-se ao personal informando o código
    */

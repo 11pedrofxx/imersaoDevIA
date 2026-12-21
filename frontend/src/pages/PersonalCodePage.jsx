@@ -1,96 +1,145 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useForm } from '../hooks/useForm';
-import { Input } from '../components/Input';
+import toast from 'react-hot-toast';
+import PersonalService from '../services/personalService';
 import { Button } from '../components/Button';
-import { Card, CardHeader, CardBody } from '../components/Card';
+import { Icon } from '../components/Icon';
 
-// TODO: Implementar com PersonalService na FASE 1.5
+const CODE_LENGTH = 6;
+
+function initialsOf(name) {
+  return name
+    .split(' ')
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0].toUpperCase())
+    .join('');
+}
+
+/**
+ * Tela "Último passo" do aluno sem personal (Figma: "Vincular Personal (aluno sem personal)").
+ * Mostra o personal encontrado pelo código antes de confirmar a vinculação.
+ */
 export default function PersonalCodePage() {
   const navigate = useNavigate();
-  const [formError, setFormError] = useState('');
+  const [code, setCode] = useState('');
+  const [personal, setPersonal] = useState(null);
+  const [isLooking, setIsLooking] = useState(false);
+  const [isLinking, setIsLinking] = useState(false);
 
-  const { values, errors, isSubmitting, handleChange, handleSubmit } = useForm(
-    { code: '' },
-    async (values) => {
-      try {
-        setFormError('');
-
-        // Validar código
-        if (!values.code || values.code.trim().length === 0) {
-          setFormError('Digite o código do seu personal');
-          return;
-        }
-
-        // TODO: Chamar API para vincular aluno ao personal
-        // await personalService.linkStudent(values.code);
-
-        // Por enquanto, apenas redirecionar
-        navigate('/treinos');
-      } catch (err) {
-        setFormError(err.message || 'Erro ao vincular personal');
-      }
+  useEffect(() => {
+    if (code.length !== CODE_LENGTH) {
+      setPersonal(null);
+      setIsLooking(false);
+      return undefined;
     }
-  );
+
+    let cancelled = false;
+    setIsLooking(true);
+
+    PersonalService.lookup(code)
+      .then((data) => {
+        if (!cancelled) setPersonal(data);
+      })
+      .catch((err) => {
+        if (!cancelled) {
+          setPersonal(null);
+          toast.error(err.message);
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setIsLooking(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [code]);
+
+  const handleCodeChange = (event) => {
+    const clean = event.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, CODE_LENGTH);
+    setCode(clean);
+  };
+
+  const handleConfirm = async () => {
+    setIsLinking(true);
+    try {
+      await PersonalService.linkStudent(code);
+      toast.success(`Vinculado a ${personal.name}`);
+      navigate('/treinos', { replace: true });
+    } catch (err) {
+      toast.error(err.message);
+      setIsLinking(false);
+    }
+  };
+
+  const isFound = personal !== null;
 
   return (
-    <div className="page-container">
-      <div className="auth-container">
-        <Card>
-          <CardHeader
-            title="Bem-vindo!"
-            subtitle="Insira o código do seu personal para começar"
+    <div className="vinc-page">
+      <div className="vinc-frame">
+        <div className="vinc-tile">
+          <Icon name="link" size={36} />
+        </div>
+
+        <p className="vinc-eyebrow">Último passo</p>
+        <h1 className="vinc-title">Insira o código do seu personal para começar</h1>
+        <p className="vinc-text">
+          Peça o código ao seu personal. Ele encontra na aba Códigos do app.
+        </p>
+
+        <label className={`vinc-code ${isFound ? 'vinc-code--found' : ''}`}>
+          <span className="visually-hidden">Código do personal</span>
+          <input
+            className="vinc-code__input"
+            value={code}
+            onChange={handleCodeChange}
+            maxLength={CODE_LENGTH}
+            autoComplete="off"
+            autoCapitalize="characters"
+            spellCheck={false}
+            placeholder="ABC123"
+            disabled={isLinking}
           />
+          {isFound && <Icon name="check" size={22} />}
+        </label>
 
-          <CardBody>
-            <form onSubmit={handleSubmit}>
-              {formError && (
-                <div className="alert alert--error">{formError}</div>
-              )}
+        {isFound && (
+          <div className="vinc-card">
+            <div className="vinc-avatar">{initialsOf(personal.name)}</div>
+            <div className="vinc-info">
+              <p className="vinc-info__name">{personal.name}</p>
+              <p className="vinc-info__meta">
+                {personal.specialty ? `${personal.specialty} · ` : ''}Personal trainer
+              </p>
+            </div>
+            <span className="vinc-tag">Encontrado</span>
+          </div>
+        )}
 
-              <div className="info-box">
-                <p>Seu personal trainer fornecerá um código para você vinculá-lo à sua conta.</p>
-              </div>
+        {isLooking && <p className="vinc-status">Procurando personal…</p>}
 
-              <Input
-                label="Código do Personal"
-                name="code"
-                type="text"
-                placeholder="Ex: ABC123"
-                value={values.code.toUpperCase()}
-                onChange={(e) => {
-                  e.target.value = e.target.value.toUpperCase();
-                  handleChange(e);
-                }}
-                error={errors.code}
-                required
-                autoComplete="off"
-              />
+        <div className="vinc-spacer" />
 
-              <Button
-                type="submit"
-                variant="primary"
-                size="lg"
-                fullWidth
-                loading={isSubmitting}
-                disabled={isSubmitting}
-              >
-                {isSubmitting ? 'Vinculando...' : 'Vincular Personal'}
-              </Button>
-
-              <Button
-                type="button"
-                variant="secondary"
-                size="lg"
-                fullWidth
-                onClick={() => navigate('/treinos')}
-                disabled={isSubmitting}
-              >
-                Pular por enquanto
-              </Button>
-            </form>
-          </CardBody>
-        </Card>
+        <Button
+          variant="primary"
+          size="lg"
+          fullWidth
+          onClick={handleConfirm}
+          disabled={!isFound || isLinking}
+          loading={isLinking}
+        >
+          Confirmar vinculação
+        </Button>
+        <Button
+          variant="ghost"
+          size="lg"
+          fullWidth
+          onClick={() => navigate('/treinos', { replace: true })}
+          disabled={isLinking}
+        >
+          Pular por enquanto
+        </Button>
       </div>
     </div>
   );

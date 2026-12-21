@@ -29,6 +29,12 @@ router.get('/my-students', verifyToken, requirePersonal, PersonalController.getM
 router.delete('/remove-student/:studentId', verifyToken, requirePersonal, PersonalController.removeStudent);
 
 /**
+ * GET /api/personals/lookup/:code
+ * Dados do personal pelo código ativo (Aluno)
+ */
+router.get('/lookup/:code', verifyToken, requireStudent, PersonalController.lookupByCode);
+
+/**
  * POST /api/personals/link-student
  * Aluno vincula-se com o código do personal
  */
