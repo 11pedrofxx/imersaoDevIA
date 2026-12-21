@@ -1,4 +1,5 @@
 const WorkoutService = require('../services/workoutService');
+const StudentService = require('../services/studentService');
 const workoutValidator = require('../validators/workoutValidator');
 const { validate, parseId } = require('../validators/validate');
 
@@ -46,7 +47,9 @@ class WorkoutController {
   static async getById(req, res, next) {
     try {
       const id = parseId(req.params.id, 'ID do treino');
-      const workout = await WorkoutService.getWorkoutDetails(id, req.user.personalId);
+      const workout = req.user.type === 'student'
+        ? await StudentService.getWorkoutDetails(req.user.studentId, id)
+        : await WorkoutService.getWorkoutDetails(id, req.user.personalId);
 
       res.json({
         message: 'Treino encontrado',
@@ -106,6 +109,24 @@ class WorkoutController {
       res.json({
         message: 'Status do treino atualizado com sucesso',
         data: workout,
+      });
+    } catch (err) {
+      next(err);
+    }
+  }
+
+  /**
+   * GET /api/workouts/personal/:personalId
+   * Aluno lista os treinos ativos de um personal vinculado
+   */
+  static async listForStudent(req, res, next) {
+    try {
+      const personalId = parseId(req.params.personalId, 'ID do personal');
+      const workouts = await StudentService.getMyPersonalWorkouts(req.user.studentId, personalId);
+
+      res.json({
+        message: 'Treinos listados com sucesso',
+        data: workouts,
       });
     } catch (err) {
       next(err);
