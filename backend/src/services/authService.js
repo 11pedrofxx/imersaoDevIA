@@ -1,6 +1,7 @@
 const User = require('../models/User');
 const Personal = require('../models/Personal');
 const Student = require('../models/Student');
+const PersonalCode = require('../models/PersonalCode');
 const { hashPassword, comparePassword } = require('../utils/password');
 const { generateAccessToken, generateRefreshToken, verifyRefreshToken } = require('../utils/jwt');
 const { generatePersonalCode } = require('../utils/codeGenerator');
@@ -38,6 +39,7 @@ class AuthService {
 
       // Criar personal
       const personal = await Personal.create(user.id, code, specialty);
+      await PersonalCode.create(personal.id, code);
 
       // Gerar tokens
       const payload = { userId: user.id, type: 'personal', personalId: personal.id };

@@ -37,6 +37,19 @@ CREATE TABLE personals (
   KEY idx_created_at (created_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- ============ PERSONAL_CODES (histórico de códigos) ============
+-- O código ativo fica em personals.code; códigos antigos ficam aqui para auditoria.
+CREATE TABLE personal_codes (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  personal_id INT NOT NULL,
+  code VARCHAR(50) NOT NULL UNIQUE,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT fk_personal_codes_personal FOREIGN KEY (personal_id)
+    REFERENCES personals(id) ON DELETE CASCADE ON UPDATE CASCADE,
+  UNIQUE KEY uk_personal_codes_code (code),
+  KEY idx_personal_codes_personal (personal_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 -- ============ STUDENTS ============
 CREATE TABLE students (
   id INT AUTO_INCREMENT PRIMARY KEY,

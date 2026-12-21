@@ -32,6 +32,12 @@ app.use('/api/workouts', workoutRoutes);
 const exerciseRoutes = require('./routes/exercises');
 app.use('/api/exercises', exerciseRoutes);
 
+const personalRoutes = require('./routes/personals');
+app.use('/api/personals', personalRoutes);
+
+const studentRoutes = require('./routes/students');
+app.use('/api/students', studentRoutes);
+
 // 404 handler para API
 app.use('/api', (req, res) => {
   res.status(404).json({ error: 'API endpoint não encontrado' });
