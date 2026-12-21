@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
 import toast from 'react-hot-toast';
 import { RecordService } from '../services/executionService';
+import { Link } from 'react-router-dom';
 import { StudentShell } from '../components/StudentShell';
+import { Icon } from '../components/Icon';
 import { RecordCard } from '../components/RecordCard';
 import { formatDate, formatKg } from '../constants/workout';
 import '../styles/execution.css';
@@ -70,6 +72,10 @@ export default function MyRecordsPage() {
       <div className="ss-page rec-page">
         <h1 className="rec-page__title">Meus records</h1>
         <p className="rec-page__lead">Seu melhor desempenho por exercício. O desafio é bater o seu próprio record.</p>
+        <Link to="/historico" className="rec-history-link">
+          <Icon name="clock" size={16} />
+          Ver histórico de treinos
+        </Link>
 
         {records.length > 0 && (
           <div className="rec-filters" role="group" aria-label="Filtrar por personal">

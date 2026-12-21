@@ -13,6 +13,7 @@ import StudentWorkoutPage from './pages/StudentWorkoutPage'
 import ExecuteWorkoutPage from './pages/ExecuteWorkoutPage'
 import WorkoutSummaryPage from './pages/WorkoutSummaryPage'
 import MyRecordsPage from './pages/MyRecordsPage'
+import HistoryPage from './pages/HistoryPage'
 
 function App() {
   return (
@@ -84,6 +85,15 @@ function App() {
             element={
               <ProtectedRoute requiredRole="student">
                 <WorkoutSummaryPage />
+              </ProtectedRoute>
+            }
+          />
+
+          <Route
+            path="/historico"
+            element={
+              <ProtectedRoute requiredRole="student">
+                <HistoryPage />
               </ProtectedRoute>
             }
           />
