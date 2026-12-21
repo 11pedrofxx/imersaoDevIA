@@ -7,6 +7,7 @@ import { WorkoutRow } from '../components/WorkoutRow';
 import { Icon } from '../components/Icon';
 import { Button } from '../components/Button';
 import { STATUS_TABS } from '../constants/workout';
+import toast from 'react-hot-toast';
 
 const EMPTY_MESSAGES = {
   active: 'Nenhum treino ativo. Crie o primeiro!',
@@ -24,7 +25,6 @@ export default function DashboardPage() {
   const [tab, setTab] = useState('active');
   const [query, setQuery] = useState('');
   const [busy, setBusy] = useState(false);
-  const [actionError, setActionError] = useState('');
 
   const counts = useMemo(() => {
     const result = { active: 0, inactive: 0, archived: 0 };
@@ -40,14 +40,13 @@ export default function DashboardPage() {
   );
 
   const runAction = async (action) => {
-    setActionError('');
     setBusy(true);
 
     try {
       await action();
       await reload();
     } catch (err) {
-      setActionError(err.message);
+      toast.error(err.message);
     } finally {
       setBusy(false);
     }
@@ -98,7 +97,6 @@ export default function DashboardPage() {
         </Link>
       </div>
 
-      {actionError && <div className="alert alert--error">{actionError}</div>}
 
       {isLoading && <div className="loading">Carregando treinos...</div>}
 

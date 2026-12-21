@@ -8,6 +8,7 @@ import { ExerciseList } from '../components/ExerciseList';
 import { ExerciseLibrary } from '../components/ExerciseLibrary';
 import { Button } from '../components/Button';
 import { DEFAULT_EXERCISE_REPS, DEFAULT_EXERCISE_SERIES } from '../data/exerciseLibrary';
+import toast from 'react-hot-toast';
 
 /**
  * Editar treino: informações, exercícios e biblioteca
@@ -27,8 +28,6 @@ export default function EditWorkoutPage() {
     removeExercise,
   } = useWorkout(id);
 
-  const [saved, setSaved] = useState(false);
-  const [actionError, setActionError] = useState('');
   const [showAddExercise, setShowAddExercise] = useState(false);
   const [statusBusy, setStatusBusy] = useState(false);
   const [libraryBusy, setLibraryBusy] = useState(false);
@@ -55,19 +54,16 @@ export default function EditWorkoutPage() {
   const isArchived = workout.status === 'archived';
 
   const handleSaveWorkout = async (payload) => {
-    setSaved(false);
-    setActionError('');
     await updateWorkout(payload);
-    setSaved(true);
+    toast.success('Treino salvo.');
   };
 
   const handleToggleArchive = async () => {
-    setActionError('');
     setStatusBusy(true);
     try {
       await changeStatus(isArchived ? 'active' : 'archived');
     } catch (err) {
-      setActionError(err.message);
+      toast.error(err.message);
     } finally {
       setStatusBusy(false);
     }
@@ -76,17 +72,15 @@ export default function EditWorkoutPage() {
   const handleDeleteWorkout = async () => {
     if (!window.confirm(`Excluir o treino "${workout.name}" e todos os seus exercícios?`)) return;
 
-    setActionError('');
     try {
       await removeWorkout();
       navigate('/dashboard', { replace: true });
     } catch (err) {
-      setActionError(err.message);
+      toast.error(err.message);
     }
   };
 
   const handleLibraryAdd = async (name) => {
-    setActionError('');
     setLibraryBusy(true);
     try {
       await addExercise({
@@ -95,7 +89,7 @@ export default function EditWorkoutPage() {
         min_reps: DEFAULT_EXERCISE_REPS,
       });
     } catch (err) {
-      setActionError(err.message);
+      toast.error(err.message);
     } finally {
       setLibraryBusy(false);
     }
@@ -116,7 +110,6 @@ export default function EditWorkoutPage() {
         </>
       }
     >
-      {actionError && <div className="alert alert--error">{actionError}</div>}
 
       <div className="editor">
         <section className="panel">
@@ -131,8 +124,6 @@ export default function EditWorkoutPage() {
             }}
             onSubmit={handleSaveWorkout}
           />
-
-          {saved && <p className="form-success">Treino salvo.</p>}
 
           <div className="panel__footer">
             <Button

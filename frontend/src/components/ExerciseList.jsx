@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { ExerciseForm } from './ExerciseForm';
 import { Icon } from './Icon';
+import toast from 'react-hot-toast';
 
 /**
  * Lista de exercícios do treino. Um exercício por vez pode estar em edição.
@@ -12,19 +13,17 @@ import { Icon } from './Icon';
 export function ExerciseList({ exercises, onUpdate, onDelete }) {
   const [editingId, setEditingId] = useState(null);
   const [deletingId, setDeletingId] = useState(null);
-  const [listError, setListError] = useState('');
 
   const handleDelete = async (exercise) => {
     if (!window.confirm(`Remover o exercício "${exercise.name}"?`)) return;
 
-    setListError('');
     setDeletingId(exercise.id);
 
     try {
       await onDelete(exercise.id);
       setEditingId(null);
     } catch (err) {
-      setListError(err.message);
+      toast.error(err.message);
     } finally {
       setDeletingId(null);
     }
@@ -36,8 +35,6 @@ export function ExerciseList({ exercises, onUpdate, onDelete }) {
 
   return (
     <div className="ex-list">
-      {listError && <div className="alert alert--error">{listError}</div>}
-
       {exercises.map((exercise) =>
         editingId === exercise.id ? (
           <ExerciseForm

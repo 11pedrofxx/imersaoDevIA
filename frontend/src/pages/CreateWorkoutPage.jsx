@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import WorkoutService from '../services/workoutService';
 import { AppShell } from '../components/AppShell';
 import { WorkoutForm } from '../components/WorkoutForm';
+import toast from 'react-hot-toast';
 
 /**
  * Criar treino. Depois de criar, segue para a edição para adicionar exercícios
@@ -10,16 +11,13 @@ import { WorkoutForm } from '../components/WorkoutForm';
  */
 export default function CreateWorkoutPage() {
   const navigate = useNavigate();
-  const [pageError, setPageError] = useState('');
 
   const handleCreate = async (payload) => {
-    setPageError('');
-
     try {
       const workout = await WorkoutService.create(payload);
       navigate(`/treinos/${workout.id}`, { replace: true });
     } catch (err) {
-      setPageError(err.message);
+      toast.error(err.message);
     }
   };
 
@@ -38,8 +36,6 @@ export default function CreateWorkoutPage() {
         </>
       }
     >
-      {pageError && <div className="alert alert--error">{pageError}</div>}
-
       <div className="editor editor--two">
         <section className="panel">
           <h2 className="panel__title">Informações</h2>
