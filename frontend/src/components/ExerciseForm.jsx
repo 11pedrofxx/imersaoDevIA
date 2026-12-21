@@ -2,6 +2,7 @@ import { useId } from 'react';
 import { useForm } from '../hooks/useForm';
 import { Icon } from './Icon';
 import { Button } from './Button';
+import { DayRow } from './DayRow';
 
 /**
  * Validação local das faixas aceitas pelo backend
@@ -35,8 +36,9 @@ function validateExercise(values) {
  * @param {function} props.onCancel
  * @param {function} [props.onDelete] - se informado, mostra a lixeira
  * @param {string} props.submitLabel
+ * @param {{value: string, label: string}[]} [props.dayOptions] - se informado, mostra o campo "Dia" do calendário
  */
-export function ExerciseForm({ initialValues, order, onSubmit, onCancel, onDelete, submitLabel }) {
+export function ExerciseForm({ initialValues, order, onSubmit, onCancel, onDelete, submitLabel, dayOptions }) {
   const uid = useId();
   const { values, errors, isSubmitting, handleChange, handleSubmit, setFormErrors } = useForm(
     initialValues,
@@ -53,6 +55,7 @@ export function ExerciseForm({ initialValues, order, onSubmit, onCancel, onDelet
         min_series: Number(current.min_series),
         min_reps: Number(current.min_reps),
         notes: current.notes.trim() || null,
+        ...(dayOptions ? { day_index: current.day_index === '' ? null : Number(current.day_index) } : {}),
       });
     }
   );
@@ -109,6 +112,10 @@ export function ExerciseForm({ initialValues, order, onSubmit, onCancel, onDelet
           max={100}
         />
       </div>
+
+      {dayOptions && (
+        <DayRow id={`${uid}-day_index`} value={values.day_index ?? ''} onChange={handleChange} options={dayOptions} />
+      )}
 
       <div className="stat-notes">
         <Icon name="message" size={16} />

@@ -5,7 +5,9 @@ const { ValidationError } = require('../../src/utils/errors');
 const exerciseValidator = require('../../src/validators/exerciseValidator');
 const { updateProfileSchema } = require('../../src/validators/userValidator');
 const authValidator = require('../../src/validators/authValidator');
-const { recordExerciseSchema } = require('../../src/validators/executionValidator');
+const { recordExerciseSchema, startExecutionSchema } = require('../../src/validators/executionValidator');
+const workoutValidator = require('../../src/validators/workoutValidator');
+const calendar = require('../../src/utils/calendar');
 
 const ok = (schema, data) => validate(data, schema);
 const bad = (schema, data) => assert.throws(() => validate(data, schema), ValidationError);
@@ -137,5 +139,51 @@ describe('executionValidator.recordExerciseSchema', () => {
     bad(recordExerciseSchema, { exercise_id: 1, series_done: 1, reps_done: 1001 });
     bad(recordExerciseSchema, { exercise_id: 1, series_done: 1, reps_done: 10, load: -1 });
     bad(recordExerciseSchema, { exercise_id: 1, series_done: 1, reps_done: 10, load: 1000 });
+  });
+});
+
+describe('calendário: validadores e utilitários', () => {
+  it('day_index aceita 1-31 e null; recusa fora disso', () => {
+    const create = exerciseValidator.createExerciseSchema;
+    ok(create, { name: 'S', min_series: 3, min_reps: 10, day_index: 1 });
+    ok(create, { name: 'S', min_series: 3, min_reps: 10, day_index: 31 });
+    ok(create, { name: 'S', min_series: 3, min_reps: 10, day_index: null });
+    bad(create, { name: 'S', min_series: 3, min_reps: 10, day_index: 0 });
+    bad(create, { name: 'S', min_series: 3, min_reps: 10, day_index: 32 });
+    bad(create, { name: 'S', min_series: 3, min_reps: 10, day_index: 2.5 });
+    ok(exerciseValidator.updateExerciseSchema, { day_index: null });
+  });
+
+  it('mês de referência no formato AAAA-MM', () => {
+    ok(workoutValidator.createWorkoutSchema, { name: 'x', period: 'month', reference_month: '2026-12' });
+    for (const reference_month of ['2026-13', '2026-00', '26-12', '2026-1', 'dez']) {
+      bad(workoutValidator.createWorkoutSchema, { name: 'x', period: 'month', reference_month });
+    }
+  });
+
+  it('startExecutionSchema: dia opcional de 1 a 31', () => {
+    ok(startExecutionSchema, {});
+    ok(startExecutionSchema, { day: 3 });
+    bad(startExecutionSchema, { day: 0 });
+    bad(startExecutionSchema, { day: 32 });
+    bad(startExecutionSchema, { day: 'x' });
+  });
+
+  it('daysInMonth considera anos bissextos', () => {
+    assert.equal(calendar.daysInMonth('2026-02'), 28);
+    assert.equal(calendar.daysInMonth('2028-02'), 29);
+    assert.equal(calendar.daysInMonth('2026-04'), 30);
+    assert.equal(calendar.daysInMonth('2026-12'), 31);
+  });
+
+  it('maxDay: 7 no semanal; dias do mês no mensal', () => {
+    assert.equal(calendar.maxDay({ period: 'week' }), 7);
+    assert.equal(calendar.maxDay({ period: 'month', reference_month: '2026-02' }), 28);
+  });
+
+  it('assertValidDay recusa fora do intervalo com mensagem clara', () => {
+    assert.throws(() => calendar.assertValidDay({ period: 'week' }, 8), /segunda.*domingo/);
+    assert.throws(() => calendar.assertValidDay({ period: 'month', reference_month: '2026-02' }, 29), /28/);
+    calendar.assertValidDay({ period: 'week' }, 7);
   });
 });

@@ -1,25 +1,26 @@
 const pool = require('../config/database');
 
-const SELECT_FIELDS = 'id, personal_id, name, period, description, status, created_at, updated_at';
+const SELECT_FIELDS = `id, personal_id, name, period, DATE_FORMAT(reference_month, '%Y-%m') AS reference_month,
+  description, status, created_at, updated_at`;
 
 // Campos que podem ser alterados via update()
-const ALLOWED_FIELDS = ['name', 'period', 'description', 'status'];
+const ALLOWED_FIELDS = ['name', 'period', 'reference_month', 'description', 'status'];
 
 class Workout {
   /**
    * Criar treino
    * @param {number} personalId - ID do personal dono
-   * @param {object} data - {name, period, description}
+   * @param {object} data - {name, period, reference_month ('AAAA-MM-01' ou null), description}
    * @returns {Promise<object>} Treino criado
    */
-  static async create(personalId, { name, period, description = null }) {
+  static async create(personalId, { name, period, reference_month = null, description = null }) {
     const connection = await pool.getConnection();
     let insertId;
 
     try {
       const [result] = await connection.execute(
-        'INSERT INTO workouts (personal_id, name, period, description) VALUES (?, ?, ?, ?)',
-        [personalId, name, period, description]
+        'INSERT INTO workouts (personal_id, name, period, reference_month, description) VALUES (?, ?, ?, ?, ?)',
+        [personalId, name, period, reference_month, description]
       );
       insertId = result.insertId;
     } finally {
@@ -60,7 +61,8 @@ class Workout {
 
     try {
       // exercise_count alimenta o card do dashboard sem uma consulta extra por treino
-      let sql = `SELECT w.id, w.personal_id, w.name, w.period, w.description, w.status,
+      let sql = `SELECT w.id, w.personal_id, w.name, w.period,
+                        DATE_FORMAT(w.reference_month, '%Y-%m') AS reference_month, w.description, w.status,
                         w.created_at, w.updated_at, COUNT(e.id) AS exercise_count
                    FROM workouts w
                    LEFT JOIN exercises e ON e.workout_id = w.id

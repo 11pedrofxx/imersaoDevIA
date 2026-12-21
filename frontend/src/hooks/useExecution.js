@@ -8,8 +8,9 @@ import { ExecutionService, RecordService } from '../services/executionService';
  * - Guarda os records batidos nesta sessão para o resumo final.
  *
  * @param {string|number} workoutId
+ * @param {number} [day] - dia do calendário (treino com calendário)
  */
-export function useExecution(workoutId) {
+export function useExecution(workoutId, day) {
   const [execution, setExecution] = useState(null);
   const [exercises, setExercises] = useState([]);
   const [bestByExercise, setBestByExercise] = useState({});
@@ -25,7 +26,7 @@ export function useExecution(workoutId) {
     setIsLoading(true);
     setError(null);
 
-    Promise.all([ExecutionService.start(workoutId), RecordService.list()])
+    Promise.all([ExecutionService.start(workoutId, day), RecordService.list()])
       .then(([started, records]) => {
         if (cancelled) return;
         setExecution(started.execution);
@@ -54,7 +55,7 @@ export function useExecution(workoutId) {
     return () => {
       cancelled = true;
     };
-  }, [workoutId]);
+  }, [workoutId, day]);
 
   const updateSet = useCallback((exerciseId, index, changes) => {
     setSets((prev) => ({

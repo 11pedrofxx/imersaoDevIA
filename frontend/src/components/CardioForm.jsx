@@ -3,6 +3,7 @@ import { useForm } from '../hooks/useForm';
 import { Icon } from './Icon';
 import { Button } from './Button';
 import { StatField } from './ExerciseForm';
+import { DayRow } from './DayRow';
 import { CARDIO_MOMENT_OPTIONS } from '../constants/workout';
 import '../styles/catalog.css';
 
@@ -46,8 +47,9 @@ function validateCardio(values) {
  * @param {function} props.onCancel
  * @param {function} [props.onDelete] - se informado, mostra a lixeira
  * @param {string} props.submitLabel
+ * @param {{value: string, label: string}[]} [props.dayOptions] - se informado, mostra o campo "Dia" do calendário
  */
-export function CardioForm({ initialValues, order, modalities = [], onSubmit, onCancel, onDelete, submitLabel }) {
+export function CardioForm({ initialValues, order, modalities = [], onSubmit, onCancel, onDelete, submitLabel, dayOptions }) {
   const uid = useId();
   const { values, errors, isSubmitting, handleChange, handleSubmit, setFormErrors } = useForm(
     initialValues,
@@ -67,6 +69,7 @@ export function CardioForm({ initialValues, order, modalities = [], onSubmit, on
         target_hr: parseDecimal(current.target_hr),
         cardio_moment: current.cardio_moment,
         notes: current.notes.trim() || null,
+        ...(dayOptions ? { day_index: current.day_index === '' ? null : Number(current.day_index) } : {}),
       });
     }
   );
@@ -168,6 +171,10 @@ export function CardioForm({ initialValues, order, modalities = [], onSubmit, on
           ))}
         </select>
       </div>
+
+      {dayOptions && (
+        <DayRow id={`${uid}-day_index`} value={values.day_index ?? ''} onChange={handleChange} options={dayOptions} />
+      )}
 
       <div className="stat-notes">
         <Icon name="message" size={16} />

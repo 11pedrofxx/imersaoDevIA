@@ -370,6 +370,7 @@ CREATE TABLE workouts (
   personal_id INT NOT NULL,
   name VARCHAR(255) NOT NULL,
   period ENUM('week', 'month') NOT NULL,
+  reference_month DATE NULL,             -- mensal: dia 1 do mês do calendário; NULL no semanal
   description TEXT,
   status ENUM('active', 'inactive', 'archived') NOT NULL DEFAULT 'active',
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
@@ -394,6 +395,7 @@ CREATE TABLE workouts (
 | `personal_id` | INT | FK, NOT NULL | Personal que criou |
 | `name` | VARCHAR(255) | NOT NULL | Nome (ex: "Treino Semana 1") |
 | `period` | ENUM | NOT NULL | 'week' ou 'month' |
+| `reference_month` | DATE | NULL | Treino mensal: primeiro dia do mês do calendário (padrão: mês atual). NULL no semanal. Trocar o período ou o mês tira dos dias os itens afetados |
 | `description` | TEXT | NULL | Descrição/notas |
 | `status` | ENUM | NOT NULL, DEFAULT 'active' | 'active', 'inactive', 'archived' |
 | `created_at` | TIMESTAMP | DEFAULT NOW | Data de criação |
@@ -429,6 +431,7 @@ CREATE TABLE exercises (
   workout_id INT NOT NULL,
   name VARCHAR(255) NOT NULL,            -- musculação: nome do exercício; cardio: modalidade
   type ENUM('strength', 'cardio') NOT NULL DEFAULT 'strength',
+  day_index TINYINT NULL,                -- dia do calendário: 1-7 (seg-dom) no semanal, 1-31 no mensal; NULL = sem dia
   min_series INT NULL,                   -- só musculação
   min_reps INT NULL,                     -- só musculação
   duration_min INT NULL,                 -- só cardio (obrigatório no cardio)
@@ -464,6 +467,7 @@ CREATE TABLE exercises (
 | `workout_id` | INT | FK, NOT NULL | Treino que contém |
 | `name` | VARCHAR(255) | NOT NULL | Nome (ex: "Supino") ou modalidade de cardio (ex: "Esteira") |
 | `type` | ENUM | NOT NULL, DEFAULT 'strength' | `strength` (musculação) ou `cardio` |
+| `day_index` | TINYINT | NULL | Dia do calendário do treino: 1-7 (segunda a domingo) no semanal; 1-31 (dia do mês) no mensal; NULL = sem dia |
 | `min_series` | INT | NULL | Séries mínimas (ex: 3). Só musculação |
 | `min_reps` | INT | NULL | Repetições mínimas (ex: 10). Só musculação |
 | `duration_min` | INT | NULL | Duração em minutos. Só cardio |
@@ -486,6 +490,8 @@ CREATE TABLE exercises (
 - target_hr: 40-230 bpm (opcional, só cardio)
 - cardio_moment: aquecimento, pós-treino ou sessão separada (padrão no cadastro: pós-treino)
 - type não muda depois de criado
+- day_index: 1-7 no treino semanal; 1 até o número de dias do mês de referência no mensal (checado no serviço); `CHECK` do banco garante 1-31. Índice `idx_workout_day (workout_id, day_index)`
+- A ordem (`order`) é única por treino e a reordenação troca só com itens do mesmo dia
 - order: Único por workout, >= 1
 
 **Índices:**
@@ -548,6 +554,7 @@ CREATE TABLE workout_executions (
   workout_id INT NOT NULL,
   executed_at TIMESTAMP NOT NULL,
   duration INT,
+  day_index TINYINT NULL,                -- dia do calendário executado; NULL = treino sem calendário
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   
   -- Foreign Keys

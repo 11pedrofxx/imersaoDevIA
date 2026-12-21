@@ -290,6 +290,14 @@
    - Observações (opcional)
 - 5g. O item de cardio ocupa uma posição na mesma sequência dos exercícios de musculação
 
+**Fluxo Alternativo (Calendário do Treino):**
+- 5h. O treino semanal ou mensal tem um **calendário**: no semanal, uma faixa de segunda a domingo; no mensal, a grade do mês de referência (setas trocam de mês; o padrão é o mês atual)
+- 5i. Cada dia mostra quantos itens tem. O Personal escolhe um dia e monta o treino dele (ex.: segunda = peito e tríceps; terça = costas e bíceps)
+- 5j. Exercícios da biblioteca, exercícios em branco e cardio entram no dia selecionado. O campo "Dia" do item permite movê-lo para outro dia
+- 5k. As setas de ordem reordenam só dentro do dia
+- 5l. Itens sem dia aparecem no atalho "Sem dia definido" com o aviso de que o aluno não os vê até receberem um dia. Enquanto nenhum item tiver dia, o treino vale como uma sessão única (comportamento anterior)
+- 5m. Trocar o período (semana ↔ mês) tira os itens do calendário (voltam a "sem dia"); trocar para um mês mais curto tira só os dias que deixam de existir
+
 **Fluxo Alternativo (Salvar como Rascunho):**
 - 8a. Personal clica em "Salvar como Rascunho"
 - 8b. Treino não é publicado ainda
@@ -385,7 +393,8 @@
 5. Aluno pode selecionar um treino para ver detalhes
 6. Sistema exibe:
    - Nome do treino
-   - Lista de exercícios com séries/reps mínimas
+   - **Treino com calendário:** o calendário (semana ou mês) com a quantidade de itens por dia. O dia de hoje vem selecionado (ou o primeiro dia com itens) e o aluno pode escolher outro; dia sem itens aparece como descanso
+   - Lista de exercícios do dia selecionado com séries/reps mínimas (treino sem calendário: lista única, como antes)
    - Itens de cardio: modalidade, duração, distância, intensidade e FC alvo (quando informados) e o momento no treino
    - Notas do personal
 
@@ -407,6 +416,8 @@
 - Aluno está vinculado a um personal
 - Treino está disponível
 - Aluno acessa o treino
+
+**Execução por dia:** em treino com calendário o aluno inicia a execução de **um dia** ("Iniciar treino de segunda"): a execução traz só os exercícios de musculação daquele dia, o resumo compara só com eles e o histórico guarda o dia. Cada dia tem a própria execução em andamento. Dia só com cardio ou sem itens não pode ser iniciado. Treino sem calendário executa todos os exercícios, como antes.
 
 **Observação:** a execução registra só os exercícios de musculação (séries, repetições e carga). Os itens de cardio aparecem no treino, mas não entram na execução, nos records nem na comparação com os mínimos.
 

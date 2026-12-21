@@ -25,12 +25,20 @@ const periodField = Joi.string()
     'any.only': "Período deve ser 'week' ou 'month'",
   });
 
+// Mês de referência do treino mensal: 'AAAA-MM'
+const referenceMonthField = Joi.string()
+  .pattern(/^\d{4}-(0[1-9]|1[0-2])$/)
+  .messages({
+    'string.pattern.base': "Mês de referência deve estar no formato 'AAAA-MM'",
+  });
+
 /**
  * Schema para criação de treino
  */
 const createWorkoutSchema = Joi.object({
   name: nameField.required().messages({ 'any.required': 'Nome é obrigatório' }),
   period: periodField.required().messages({ 'any.required': 'Período é obrigatório' }),
+  reference_month: referenceMonthField.optional(),
   description: descriptionField.optional(),
 });
 
@@ -40,6 +48,7 @@ const createWorkoutSchema = Joi.object({
 const updateWorkoutSchema = Joi.object({
   name: nameField.optional(),
   period: periodField.optional(),
+  reference_month: referenceMonthField.optional(),
   description: descriptionField.optional(),
 })
   .min(1)

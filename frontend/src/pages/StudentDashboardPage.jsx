@@ -7,12 +7,69 @@ import { RecordService } from '../services/executionService';
 import { useAuth } from '../hooks/useAuth';
 import { StudentShell } from '../components/StudentShell';
 import { Icon } from '../components/Icon';
-import { PERIOD_LABELS, formatDate } from '../constants/workout';
+import { PERIOD_LABELS, dayLabel, dayShortName, formatDate, hasCalendar, todayDay } from '../constants/workout';
 
 function todayLabel() {
   return new Date()
     .toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'short' })
     .replace(' de ', ' ');
+}
+
+/**
+ * Card "Próximo treino". Treino com calendário: mostra o treino de hoje e leva direto à execução do dia;
+ * em dia de descanso, leva ao calendário completo.
+ */
+function NextWorkoutCard({ workout }) {
+  const calendar = hasCalendar(workout.exercises);
+  const today = calendar ? todayDay(workout) : null;
+  const items = calendar ? workout.exercises.filter((item) => item.day_index === today) : workout.exercises;
+  const hasStrength = items.some((item) => item.type !== 'cardio');
+
+  let action = (
+    <Link to={`/meus-treinos/${workout.id}/executar`} className="button button--primary button--lg button--full-width">
+      Iniciar treino
+    </Link>
+  );
+
+  if (calendar) {
+    action = hasStrength ? (
+      <Link
+        to={`/meus-treinos/${workout.id}/executar?dia=${today}`}
+        className="button button--primary button--lg button--full-width"
+      >
+        Iniciar treino de {dayShortName(workout.period, today)}
+      </Link>
+    ) : (
+      <Link to={`/meus-treinos/${workout.id}`} className="button button--secondary button--lg button--full-width">
+        Ver calendário
+      </Link>
+    );
+  }
+
+  return (
+    <aside className="ss-next">
+      <p className="ss-label ss-label--accent">{calendar ? 'Treino de hoje' : 'Próximo treino'}</p>
+      <p className="ss-next__name">{workout.name}</p>
+      <p className="ss-next__meta">
+        {calendar
+          ? today
+            ? `${dayLabel(workout, today)} · ${items.length === 0 ? 'descanso' : `${items.length} itens`}`
+            : 'Hoje fora do mês deste treino'
+          : `${workout.exercises.length} exercícios`}
+      </p>
+      <ul className="ss-next__list">
+        {items.slice(0, 3).map((exercise) => (
+          <li key={exercise.id}>
+            <Icon name="check" size={14} />
+            {exercise.type === 'cardio'
+              ? `${exercise.name} · ${exercise.duration_min} min`
+              : `${exercise.name} · ${exercise.min_series} × ${exercise.min_reps}`}
+          </li>
+        ))}
+      </ul>
+      {action}
+    </aside>
+  );
 }
 
 /**
@@ -172,28 +229,7 @@ export default function StudentDashboardPage() {
                   ))}
               </section>
 
-              {nextWorkout && (
-                <aside className="ss-next">
-                  <p className="ss-label ss-label--accent">Próximo treino</p>
-                  <p className="ss-next__name">{nextWorkout.name}</p>
-                  <p className="ss-next__meta">{nextWorkout.exercises.length} exercícios</p>
-                  <ul className="ss-next__list">
-                    {nextWorkout.exercises.slice(0, 3).map((exercise) => (
-                      <li key={exercise.id}>
-                        <Icon name="check" size={14} />
-                        {exercise.type === 'cardio'
-                          ? `${exercise.name} · ${exercise.duration_min} min`
-                          : `${exercise.name} · ${exercise.min_series} × ${exercise.min_reps}`}
-                      </li>
-                    ))}
-                  </ul>
-                  <Link
-                    to={`/meus-treinos/${nextWorkout.id}/executar`}
-                    className="button button--primary button--lg button--full-width"
-                  >
-                    Iniciar treino
-                  </Link>
-                </aside>
+              {nextWorkout && <NextWorkoutCard workout={nextWorkout} />}
               )}
             </div>
           </>

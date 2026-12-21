@@ -27,4 +27,15 @@ const recordExerciseSchema = Joi.object({
   }),
 });
 
-module.exports = { recordExerciseSchema };
+/**
+ * Início da execução: `day` é o dia do calendário (obrigatório quando o treino tem dias definidos)
+ */
+const startExecutionSchema = Joi.object({
+  day: Joi.number().integer().min(1).max(31).optional().messages({
+    'number.base': 'Dia inválido',
+    'number.min': 'Dia inválido',
+    'number.max': 'Dia inválido',
+  }),
+});
+
+module.exports = { recordExerciseSchema, startExecutionSchema };

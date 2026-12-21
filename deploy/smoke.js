@@ -70,13 +70,13 @@ async function main() {
   check('criar treino', r.status === 201, `${r.status} ${r.body.error ?? ''}`);
   const workoutId = r.body.data?.id;
 
-  r = await call('POST', `/api/workouts/${workoutId}/exercises`, personalToken, { name: 'Supino reto', min_series: 3, min_reps: 10 });
-  check('adicionar exercício', r.status === 201, `${r.status} ${r.body.error ?? ''}`);
+  r = await call('POST', `/api/workouts/${workoutId}/exercises`, personalToken, { name: 'Supino reto', min_series: 3, min_reps: 10, day_index: 1 });
+  check('adicionar exercício (na segunda do calendário)', r.status === 201, `${r.status} ${r.body.error ?? ''}`);
 
   r = await call('GET', '/api/exercise-catalog', personalToken);
   check('catálogo de exercícios carregado (com grupo Cardio)', r.status === 200 && r.body.data?.length >= 90 && r.body.data.some((i) => i.main_group === 'Cardio'), `${r.status} ${r.body.data?.length ?? 0} itens`);
 
-  r = await call('POST', `/api/workouts/${workoutId}/exercises`, personalToken, { type: 'cardio', name: 'Esteira', duration_min: 20, cardio_moment: 'warmup' });
+  r = await call('POST', `/api/workouts/${workoutId}/exercises`, personalToken, { type: 'cardio', name: 'Esteira', duration_min: 20, cardio_moment: 'warmup', day_index: 1 });
   check('adicionar item de cardio', r.status === 201 && r.body.data?.type === 'cardio', `${r.status} ${r.body.error ?? ''}`);
   const cardioId = r.body.data?.id;
 
@@ -100,7 +100,10 @@ async function main() {
   check('aluno vê o cardio no treino', r.status === 200 && r.body.data?.exercises?.some((e) => e.type === 'cardio'), `${r.status}`);
 
   r = await call('POST', `/api/workouts/${workoutId}/execute`, studentToken);
-  check('iniciar execução (só musculação)', (r.status === 201 || r.status === 200) && r.body.data?.exercises?.length === 1, `${r.status} ${r.body.error ?? ''}`);
+  check('treino com calendário exige o dia → 400', r.status === 400, `${r.status} ${r.body.error ?? ''}`);
+
+  r = await call('POST', `/api/workouts/${workoutId}/execute`, studentToken, { day: 1 });
+  check('iniciar execução do dia (só musculação)', (r.status === 201 || r.status === 200) && r.body.data?.exercises?.length === 1, `${r.status} ${r.body.error ?? ''}`);
   const executionId = r.body.data?.execution?.id;
   const exerciseId = r.body.data?.exercises?.[0]?.id;
 

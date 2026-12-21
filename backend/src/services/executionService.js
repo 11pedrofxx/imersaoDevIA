@@ -4,15 +4,21 @@ const PersonalStudent = require('../models/PersonalStudent');
 const WorkoutExecution = require('../models/WorkoutExecution');
 const ExerciseRecord = require('../models/ExerciseRecord');
 const RecordService = require('./recordService');
-const { NotFoundError, ConflictError } = require('../utils/errors');
+const { NotFoundError, ConflictError, ValidationError } = require('../utils/errors');
+const { assertValidDay } = require('../utils/calendar');
 
 class ExecutionService {
   /**
    * Iniciar execução de um treino ativo de personal vinculado.
-   * Se já há execução em andamento para o treino, retoma a mesma.
+   * Treino com calendário (itens com dia): `day` é obrigatório e a execução traz só os exercícios daquele dia.
+   * Treino sem calendário: executa todos os exercícios (como antes) e `day` é ignorado.
+   * Se já há execução em andamento para o treino e o dia, retoma a mesma.
+   * @param {number} studentId
+   * @param {number} workoutId
+   * @param {number} [day] - dia do calendário
    * @returns {Promise<{execution: object, exercises: object[], resumed: boolean}>}
    */
-  static async startExecution(studentId, workoutId) {
+  static async startExecution(studentId, workoutId, day) {
     const workout = await Workout.findById(workoutId);
 
     if (!workout || workout.status !== 'active') {
@@ -25,9 +31,28 @@ class ExecutionService {
       throw new NotFoundError('Treino não encontrado');
     }
 
-    const open = await WorkoutExecution.findOpen(studentId, workoutId);
-    const execution = open || (await WorkoutExecution.create(studentId, workoutId));
-    const exercises = await Exercise.findByWorkout(workoutId, { type: 'strength' });
+    const hasCalendar = (await Exercise.countAssigned(workoutId)) > 0;
+    let dayIndex = null;
+    let exercises;
+
+    if (hasCalendar) {
+      if (day === undefined || day === null) {
+        throw new ValidationError('Informe o dia do treino');
+      }
+
+      assertValidDay(workout, day);
+      dayIndex = day;
+      exercises = await Exercise.findByWorkout(workoutId, { type: 'strength', day: dayIndex });
+
+      if (exercises.length === 0) {
+        throw new NotFoundError('Não há exercícios de musculação neste dia');
+      }
+    } else {
+      exercises = await Exercise.findByWorkout(workoutId, { type: 'strength' });
+    }
+
+    const open = await WorkoutExecution.findOpen(studentId, workoutId, dayIndex);
+    const execution = open || (await WorkoutExecution.create(studentId, workoutId, dayIndex));
 
     return { execution, exercises, resumed: Boolean(open) };
   }
@@ -61,6 +86,11 @@ class ExecutionService {
       throw new NotFoundError('Exercício não pertence a este treino');
     }
 
+    // Execução de um dia do calendário só aceita exercícios daquele dia
+    if (execution.day_index !== null && exercise.day_index !== execution.day_index) {
+      throw new NotFoundError('Exercício não pertence a este dia do treino');
+    }
+
     const record = await ExerciseRecord.create(executionId, exercise.id, data);
     const best = await RecordService.updateBestRecord(studentId, exercise.id, data);
 
@@ -74,7 +104,11 @@ class ExecutionService {
     await ExecutionService.getOpenExecutionOrFail(studentId, executionId);
 
     const finished = await WorkoutExecution.finish(executionId);
-    const exercises = await Exercise.findByWorkout(finished.workout_id, { type: 'strength' });
+    // Execução de um dia do calendário compara só com os exercícios daquele dia
+    const exercises = await Exercise.findByWorkout(finished.workout_id, {
+      type: 'strength',
+      day: finished.day_index,
+    });
     const records = await ExerciseRecord.findByExecution(executionId);
 
     const items = exercises.map((exercise) => {

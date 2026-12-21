@@ -1,6 +1,7 @@
 const Exercise = require('../models/Exercise');
 const WorkoutService = require('./workoutService');
 const { NotFoundError, ConflictError, ValidationError } = require('../utils/errors');
+const { assertValidDay } = require('../utils/calendar');
 
 const STRENGTH_FIELDS = ['min_series', 'min_reps'];
 const CARDIO_FIELDS = ['duration_min', 'distance_km', 'intensity', 'target_hr', 'cardio_moment'];
@@ -42,7 +43,11 @@ class ExerciseService {
    * Sem `order`, o exercício vai para o fim. Posição já ocupada retorna 409.
    */
   static async addExercise(workoutId, personalId, data) {
-    await WorkoutService.getOwnedWorkout(workoutId, personalId);
+    const workout = await WorkoutService.getOwnedWorkout(workoutId, personalId);
+
+    if (data.day_index !== undefined && data.day_index !== null) {
+      assertValidDay(workout, data.day_index);
+    }
 
     const order = data.order ?? (await Exercise.getNextOrder(workoutId));
 
@@ -61,6 +66,10 @@ class ExerciseService {
 
     if (data.order !== undefined && await Exercise.orderTaken(exercise.workout_id, data.order, exerciseId)) {
       throw new ConflictError(`Já existe um exercício na posição ${data.order}`);
+    }
+
+    if (data.day_index !== undefined && data.day_index !== null) {
+      assertValidDay({ period: exercise.workout_period, reference_month: exercise.reference_month }, data.day_index);
     }
 
     const foreign = exercise.type === 'cardio' ? STRENGTH_FIELDS : CARDIO_FIELDS;
@@ -85,7 +94,10 @@ class ExerciseService {
    */
   static async moveExercise(exerciseId, personalId, direction) {
     const exercise = await ExerciseService.getOwnedExercise(exerciseId, personalId);
-    const items = await Exercise.findByWorkout(exercise.workout_id);
+    // Só troca de lugar com itens do mesmo dia (a ordem de cada dia é independente)
+    const items = (await Exercise.findByWorkout(exercise.workout_id)).filter(
+      (item) => item.day_index === exercise.day_index
+    );
     const index = items.findIndex((item) => item.id === exerciseId);
     const neighbor = items[direction === 'up' ? index - 1 : index + 1];
 

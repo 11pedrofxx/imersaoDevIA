@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { useExecution } from '../hooks/useExecution';
 import WorkoutService from '../services/workoutService';
@@ -7,6 +7,7 @@ import PersonalService from '../services/personalService';
 import { ExerciseExecutionForm } from '../components/ExerciseExecutionForm';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { Icon } from '../components/Icon';
+import { dayLabel, dayShortName } from '../constants/workout';
 import '../styles/execution.css';
 
 function formatElapsed(totalSeconds) {
@@ -24,10 +25,14 @@ function formatElapsed(totalSeconds) {
 export default function ExecuteWorkoutPage() {
   const { id: workoutId } = useParams();
   const navigate = useNavigate();
-  const execution = useExecution(workoutId);
+  const [searchParams] = useSearchParams();
+  const dayParam = Number(searchParams.get('dia'));
+  const day = Number.isInteger(dayParam) && dayParam > 0 ? dayParam : undefined;
+  const execution = useExecution(workoutId, day);
   const { exercises, sets, currentIndex, setCurrentIndex, bestByExercise, newRecords } = execution;
 
   const [workoutName, setWorkoutName] = useState('');
+  const [workoutInfo, setWorkoutInfo] = useState(null);
   const [personalName, setPersonalName] = useState('');
   const [now, setNow] = useState(() => Date.now());
   const [isFinishing, setIsFinishing] = useState(false);
@@ -37,6 +42,7 @@ export default function ExecuteWorkoutPage() {
     Promise.all([WorkoutService.getById(workoutId), PersonalService.listMyPersonals()])
       .then(([details, personals]) => {
         setWorkoutName(details.name);
+        setWorkoutInfo({ period: details.period, reference_month: details.reference_month });
         const owner = personals.find((p) => p.personal_id === details.personal_id);
         setPersonalName(owner ? owner.name : '');
       })
@@ -79,6 +85,7 @@ export default function ExecuteWorkoutPage() {
           workoutName,
           personalName,
           workoutId,
+          dayLabel: day && workoutInfo ? dayLabel(workoutInfo, day) : null,
         },
       });
     } catch (err) {
@@ -114,7 +121,10 @@ export default function ExecuteWorkoutPage() {
         </button>
 
         <div className="exec-bar__clock">
-          <span className="exec-bar__name">{workoutName}</span>
+          <span className="exec-bar__name">
+            {workoutName}
+            {day && workoutInfo ? ` · ${dayShortName(workoutInfo.period, day)}` : ''}
+          </span>
           <span className="exec-bar__time">{formatElapsed(elapsed)}</span>
         </div>
 

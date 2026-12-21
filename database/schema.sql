@@ -84,6 +84,8 @@ CREATE TABLE workouts (
   personal_id INT NOT NULL,
   name VARCHAR(255) NOT NULL,
   period ENUM('week', 'month') NOT NULL,
+  -- Mês de referência do calendário (treino mensal): sempre o dia 1 do mês; NULL no semanal
+  reference_month DATE NULL,
   description TEXT,
   status ENUM('active', 'inactive', 'archived') NOT NULL DEFAULT 'active',
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
@@ -112,15 +114,19 @@ CREATE TABLE exercises (
   target_hr INT NULL,
   cardio_moment ENUM('warmup', 'post_workout', 'separate_session') NULL,
   notes TEXT,
+  -- Dia do calendário: 1-7 (segunda a domingo) no treino semanal; 1-31 (dia do mês) no mensal; NULL = sem dia
+  day_index TINYINT NULL,
   `order` INT NOT NULL,
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT fk_exercises_workout FOREIGN KEY (workout_id)
     REFERENCES workouts(id) ON DELETE CASCADE ON UPDATE CASCADE,
+  CONSTRAINT chk_exercises_day CHECK (day_index IS NULL OR day_index BETWEEN 1 AND 31),
   CONSTRAINT chk_exercises_type CHECK (
     (type = 'strength' AND min_series IS NOT NULL AND min_reps IS NOT NULL)
     OR (type = 'cardio' AND duration_min IS NOT NULL)
   ),
   KEY idx_workout_id (workout_id),
+  KEY idx_workout_day (workout_id, day_index),
   KEY idx_order (`order`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
@@ -146,6 +152,8 @@ CREATE TABLE workout_executions (
   workout_id INT NOT NULL,
   executed_at TIMESTAMP NOT NULL,
   duration INT,
+  -- Dia do calendário que foi executado (mesma regra de exercises.day_index); NULL = treino sem calendário
+  day_index TINYINT NULL,
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT fk_we_student FOREIGN KEY (student_id)
     REFERENCES students(id) ON DELETE CASCADE ON UPDATE CASCADE,

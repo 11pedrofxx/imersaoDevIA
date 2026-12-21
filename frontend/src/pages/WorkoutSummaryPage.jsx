@@ -26,7 +26,7 @@ export default function WorkoutSummaryPage() {
     );
   }
 
-  const { summary, newRecords, volume, workoutName, personalName } = state;
+  const { summary, newRecords, volume, workoutName, personalName, dayLabel } = state;
   const { items, exercises_total: total, exercises_completed: completed, duration } = summary;
 
   const metCount = items.filter((i) => i.meets_minimum).length;
@@ -54,6 +54,7 @@ export default function WorkoutSummaryPage() {
           <h1 className="exec-summary__title">Treino concluído</h1>
           <p className="exec-summary__meta">
             {workoutName}
+            {dayLabel ? ` · ${dayLabel}` : ''}
             {personalName ? ` · ${personalName}` : ''}
           </p>
         </div>

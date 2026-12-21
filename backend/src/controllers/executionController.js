@@ -1,6 +1,6 @@
 const ExecutionService = require('../services/executionService');
 const RecordService = require('../services/recordService');
-const { recordExerciseSchema } = require('../validators/executionValidator');
+const { recordExerciseSchema, startExecutionSchema } = require('../validators/executionValidator');
 const { validate, parseId } = require('../validators/validate');
 
 class ExecutionController {
@@ -10,7 +10,8 @@ class ExecutionController {
   static async start(req, res, next) {
     try {
       const workoutId = parseId(req.params.id, 'ID do treino');
-      const result = await ExecutionService.startExecution(req.user.studentId, workoutId);
+      const { day } = validate(req.body || {}, startExecutionSchema);
+      const result = await ExecutionService.startExecution(req.user.studentId, workoutId, day);
 
       res.status(result.resumed ? 200 : 201).json({
         message: result.resumed ? 'Execução retomada' : 'Execução iniciada',

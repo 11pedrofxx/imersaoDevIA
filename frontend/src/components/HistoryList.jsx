@@ -1,5 +1,6 @@
 import { Icon } from './Icon';
-import { formatDurationMinutes } from '../constants/workout';
+import { dayShortName, formatDurationMinutes } from '../constants/workout';
+import '../styles/calendar.css';
 
 const WEEKDAYS = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
 
@@ -47,7 +48,14 @@ export function HistoryList({ executions }) {
                   <span className="hist-card__weekday">{WEEKDAYS[date.getDay()]}</span>
                 </div>
                 <div className="hist-card__info">
-                  <p className="hist-card__name">{execution.workout_name}</p>
+                  <p className="hist-card__name">
+                    {execution.workout_name}
+                    {execution.day_index && (
+                      <span className="hist-card__daytag">
+                        {dayShortName(execution.workout_period, execution.day_index)}
+                      </span>
+                    )}
+                  </p>
                   <p className="hist-card__meta">
                     <span>
                       <Icon name="clock" size={14} />

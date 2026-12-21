@@ -47,6 +47,19 @@ const orderField = Joi.number()
     'number.min': 'Ordem deve ser maior ou igual a 1',
   });
 
+// Dia do calendário (1-7 no semanal, 1-31 no mensal; o limite exato é checado no serviço). null = sem dia
+const dayField = Joi.number()
+  .integer()
+  .min(1)
+  .max(31)
+  .allow(null)
+  .messages({
+    'number.base': 'Dia deve ser um número',
+    'number.integer': 'Dia deve ser um número inteiro',
+    'number.min': 'Dia deve ser maior ou igual a 1',
+    'number.max': 'Dia deve ser menor ou igual a 31',
+  });
+
 const CARDIO_MOMENTS = ['warmup', 'post_workout', 'separate_session'];
 
 const durationField = Joi.number()
@@ -106,6 +119,7 @@ const createExerciseSchema = Joi.object({
   name: nameField.required().messages({ 'any.required': 'Nome é obrigatório' }),
   notes: notesField.optional(),
   order: orderField.optional(),
+  day_index: dayField.optional(),
   min_series: Joi.any().when('type', {
     is: 'cardio',
     then: Joi.forbidden().messages({ 'any.unknown': FORBIDDEN_IN_CARDIO }),
@@ -153,6 +167,7 @@ const updateExerciseSchema = Joi.object({
   min_reps: repsField.optional(),
   notes: notesField.optional(),
   order: orderField.optional(),
+  day_index: dayField.optional(),
   duration_min: durationField.optional(),
   distance_km: distanceField.optional(),
   intensity: intensityField.optional(),

@@ -7,6 +7,7 @@ import { ExerciseForm } from '../components/ExerciseForm';
 import { CardioForm } from '../components/CardioForm';
 import { ExerciseList } from '../components/ExerciseList';
 import { ExerciseLibrary } from '../components/ExerciseLibrary';
+import { WorkoutCalendar } from '../components/WorkoutCalendar';
 import { Button } from '../components/Button';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { useExerciseCatalog } from '../hooks/useExerciseCatalog';
@@ -16,7 +17,33 @@ import {
   DEFAULT_EXERCISE_REPS,
   DEFAULT_EXERCISE_SERIES,
 } from '../data/exerciseLibrary';
+import {
+  countByDay,
+  dayLabel,
+  dayOptions as buildDayOptions,
+  maxDay,
+  todayDay,
+} from '../constants/workout';
 import toast from 'react-hot-toast';
+
+/**
+ * Dia do calendário aberto ao entrar: o primeiro com itens; se só há itens sem dia, "sem dia";
+ * treino vazio começa no primeiro dia.
+ */
+function defaultDay(workout) {
+  const days = workout.exercises.map((e) => e.day_index).filter((d) => d !== null && d !== undefined);
+
+  if (days.length > 0) return Math.min(...days);
+  if (workout.exercises.length > 0) return 'none';
+  return 1;
+}
+
+/** Mantém a escolha do personal enquanto ela ainda faz sentido (ex.: o mês mudou e o dia deixou de existir). */
+function resolveSelected(workout, chosen) {
+  if (chosen === 'none' && workout.exercises.some((e) => e.day_index === null)) return 'none';
+  if (typeof chosen === 'number' && chosen >= 1 && chosen <= maxDay(workout)) return chosen;
+  return defaultDay(workout);
+}
 
 /**
  * Editar treino: informações, exercícios e biblioteca
@@ -44,6 +71,7 @@ export default function EditWorkoutPage() {
   const [deleting, setDeleting] = useState(false);
   const [statusBusy, setStatusBusy] = useState(false);
   const [libraryBusy, setLibraryBusy] = useState(false);
+  const [chosenDay, setChosenDay] = useState(null);
 
   if (isLoading) {
     return (
@@ -66,9 +94,35 @@ export default function EditWorkoutPage() {
 
   const isArchived = workout.status === 'archived';
 
+  // Calendário: o personal edita um dia por vez
+  const selected = resolveSelected(workout, chosenDay);
+  const dayIndex = selected === 'none' ? null : selected;
+  const counts = countByDay(workout.exercises);
+  const noneCount = workout.exercises.filter((e) => e.day_index === null).length;
+  const assignedCount = workout.exercises.length - noneCount;
+  const visible = workout.exercises.filter((e) => e.day_index === dayIndex);
+  const options = buildDayOptions(workout);
+  const selectedLabel = selected === 'none' ? 'Sem dia definido' : dayLabel(workout, selected);
+
   const handleSaveWorkout = async (payload) => {
-    await updateWorkout(payload);
+    const saved = await updateWorkout(payload);
     toast.success('Treino salvo.');
+
+    if (saved?.days_reset) {
+      toast('Período alterado: os exercícios voltaram para "sem dia". Defina os dias no calendário.', { icon: 'ℹ️' });
+    }
+  };
+
+  const handleMonthChange = async (referenceMonth) => {
+    try {
+      const saved = await updateWorkout({ reference_month: referenceMonth });
+
+      if (saved?.days_reset) {
+        toast('Alguns itens estavam em dias que não existem neste mês e ficaram sem dia.', { icon: 'ℹ️' });
+      }
+    } catch (err) {
+      toast.error(err.message);
+    }
   };
 
   const handleToggleArchive = async () => {
@@ -105,14 +159,16 @@ export default function EditWorkoutPage() {
               name: item.name,
               duration_min: DEFAULT_CARDIO_MINUTES,
               cardio_moment: DEFAULT_CARDIO_MOMENT,
+              day_index: dayIndex,
             }
           : {
               name: item.name,
               min_series: DEFAULT_EXERCISE_SERIES,
               min_reps: DEFAULT_EXERCISE_REPS,
+              day_index: dayIndex,
             }
       );
-      toast.success(`${item.name} adicionado.`);
+      toast.success(`${item.name} adicionado${dayIndex === null ? '' : ` em ${selectedLabel.split(',')[0]}`}.`);
     } catch (err) {
       toast.error(err.message);
     } finally {
@@ -120,8 +176,8 @@ export default function EditWorkoutPage() {
     }
   };
 
-  const cardioCount = workout.exercises.filter((item) => item.type === 'cardio').length;
-  const strengthCount = workout.exercises.length - cardioCount;
+  const cardioCount = visible.filter((item) => item.type === 'cardio').length;
+  const strengthCount = visible.length - cardioCount;
 
   return (
     <AppShell
@@ -177,9 +233,40 @@ export default function EditWorkoutPage() {
             </h2>
           </div>
 
+          <p className="cal-hint">
+            {assignedCount === 0
+              ? 'Escolha um dia no calendário para montar o treino dele. Enquanto nenhum item tiver dia, o treino vale como uma sessão única para o aluno.'
+              : 'Escolha o dia e monte o treino dele. Os exercícios da biblioteca entram no dia selecionado.'}
+          </p>
+
+          <WorkoutCalendar
+            period={workout.period}
+            referenceMonth={workout.reference_month}
+            counts={counts}
+            selected={selected}
+            onSelect={setChosenDay}
+            onMonthChange={workout.period === 'month' ? handleMonthChange : undefined}
+            noneCount={noneCount}
+            today={todayDay(workout)}
+          />
+
+          <h3 className="cal-day-title">{selectedLabel}</h3>
+
+          {selected === 'none' && assignedCount > 0 && (
+            <p className="cal-hint cal-hint--warn">
+              Estes itens não aparecem para o aluno até você escolher um dia para eles (campo "Dia" ao editar o item).
+            </p>
+          )}
+
           <ExerciseList
-            exercises={workout.exercises}
+            exercises={visible}
             modalities={catalog.cardioModalities}
+            dayOptions={options}
+            emptyMessage={
+              selected === 'none'
+                ? 'Nenhum item sem dia.'
+                : 'Nenhum item neste dia. Adicione pela biblioteca ou em branco.'
+            }
             onUpdate={updateExercise}
             onDelete={removeExercise}
             onMove={moveExercise}
@@ -192,7 +279,9 @@ export default function EditWorkoutPage() {
                 min_series: String(DEFAULT_EXERCISE_SERIES),
                 min_reps: String(DEFAULT_EXERCISE_REPS),
                 notes: '',
+                day_index: dayIndex === null ? '' : String(dayIndex),
               }}
+              dayOptions={options}
               submitLabel="Adicionar"
               onCancel={() => setShowAddExercise(false)}
               onSubmit={async (payload) => {
@@ -213,7 +302,9 @@ export default function EditWorkoutPage() {
                 target_hr: '',
                 cardio_moment: DEFAULT_CARDIO_MOMENT,
                 notes: '',
+                day_index: dayIndex === null ? '' : String(dayIndex),
               }}
+              dayOptions={options}
               submitLabel="Adicionar"
               onCancel={() => setShowAddCardio(false)}
               onSubmit={async (payload) => {

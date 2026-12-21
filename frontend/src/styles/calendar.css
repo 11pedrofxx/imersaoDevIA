@@ -1,0 +1,238 @@
+/* Calendário do treino (semana e mês), campo "Dia" dos formulários e seleção do aluno */
+
+.cal {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.cal-grid {
+  display: grid;
+  gap: 6px;
+}
+
+.cal-grid--week {
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+
+.cal-grid--month {
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+}
+
+.cal-blank {
+  display: block;
+}
+
+.cal-day {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-width: 0;
+  padding: 8px 0;
+  background: var(--color-background-elevated);
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+  color: var(--color-text-primary);
+  cursor: pointer;
+}
+
+.cal-day:hover {
+  border-color: var(--color-border);
+}
+
+.cal-day__name {
+  font: 600 10px/1 var(--font-family);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-text-secondary);
+}
+
+.cal-day__num {
+  font: 600 12px/1 var(--font-family);
+}
+
+.cal-day__count {
+  font: 700 18px/1.1 var(--font-display);
+}
+
+.cal-day.is-empty .cal-day__count {
+  color: var(--color-text-tertiary);
+}
+
+.cal-grid--month .cal-day {
+  aspect-ratio: 1 / 1;
+  justify-content: space-between;
+  align-items: flex-start;
+  padding: 6px;
+  border-radius: var(--radius-sm);
+}
+
+.cal-grid--month .cal-day__count {
+  align-self: flex-end;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: #c8f5601f;
+  color: var(--color-primary);
+  font: 700 10px/1.4 var(--font-family);
+}
+
+.cal-grid--month .cal-day.is-empty .cal-day__count {
+  background: none;
+  color: transparent;
+}
+
+.cal-day.is-today {
+  border-color: var(--color-primary);
+}
+
+.cal-day.is-selected {
+  background: var(--color-primary);
+  color: #0b0c0f;
+}
+
+.cal-day.is-selected .cal-day__name,
+.cal-day.is-selected .cal-day__count {
+  color: #0b0c0f;
+}
+
+.cal-grid--month .cal-day.is-selected .cal-day__count {
+  background: #0b0c0f22;
+}
+
+.cal-day:focus-visible,
+.cal-none:focus-visible,
+.cal-arrow:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+.cal-month-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.cal-month-title {
+  font: 700 16px var(--font-display);
+  margin: 0;
+}
+
+.cal-arrow {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--color-background-elevated);
+  cursor: pointer;
+}
+
+.cal-arrow--spacer {
+  background: none;
+  cursor: default;
+}
+
+.cal-weekdays {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+  text-align: center;
+  font: 600 10px var(--font-family);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-text-tertiary);
+}
+
+.cal-none {
+  align-self: flex-start;
+  padding: 8px 14px;
+  border: 1px dashed var(--color-border);
+  border-radius: 999px;
+  background: none;
+  color: var(--color-text-secondary);
+  font: 600 13px var(--font-family);
+  cursor: pointer;
+}
+
+.cal-none.is-selected {
+  border-style: solid;
+  border-color: var(--color-primary);
+  color: var(--color-primary);
+}
+
+.cal-hint {
+  font-size: 13px;
+  color: var(--color-text-secondary);
+  margin: 0;
+}
+
+.cal-hint--warn {
+  padding: 8px 12px;
+  border-radius: var(--radius-sm);
+  background: #ffc94d14;
+}
+
+.cal-hint--warn button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-gold, #ffc94d);
+  font: 600 13px var(--font-family);
+  cursor: pointer;
+}
+
+.cal-day-title {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 16px;
+  margin: 0;
+}
+
+.cal-rest {
+  padding: 22px 16px;
+  border: 1px dashed var(--color-border);
+  border-radius: var(--radius-lg);
+  text-align: center;
+  font-size: 14px;
+  color: var(--color-text-secondary);
+}
+
+.cal-rest small {
+  display: block;
+  margin-top: 4px;
+  color: var(--color-text-tertiary);
+}
+
+.cal-today-label {
+  font: 600 11px/1.3 var(--font-family);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-text-tertiary);
+  margin: 0;
+}
+
+/* Etiqueta do dia no histórico */
+.hist-card__daytag {
+  margin-left: 6px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--color-background-elevated);
+  color: var(--color-text-secondary);
+  font: 600 11px var(--font-family);
+  vertical-align: middle;
+}
+
+/* Telas estreitas: dias da semana mais juntos para caberem com folga */
+@media (max-width: 420px) {
+  .cal-grid--week {
+    gap: 4px;
+  }
+
+  .cal-day__count {
+    font-size: 16px;
+  }
+}

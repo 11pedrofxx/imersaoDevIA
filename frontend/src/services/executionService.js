@@ -21,10 +21,12 @@ async function request(promise) {
 class ExecutionService {
   /**
    * Inicia (ou retoma) a execução de um treino ativo.
+   * @param {number|string} workoutId
+   * @param {number} [day] - dia do calendário (obrigatório em treino com calendário)
    * @returns {Promise<{execution: object, exercises: object[], resumed: boolean}>}
    */
-  static start(workoutId) {
-    return request(api.post(`/workouts/${workoutId}/execute`));
+  static start(workoutId, day) {
+    return request(api.post(`/workouts/${workoutId}/execute`, day ? { day } : undefined));
   }
 
   /**

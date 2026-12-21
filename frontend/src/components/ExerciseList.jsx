@@ -16,8 +16,10 @@ import '../styles/catalog.css';
  * @param {function} props.onUpdate - (exerciseId, payload) => Promise
  * @param {function} props.onDelete - (exerciseId) => Promise
  * @param {function} props.onMove - (exerciseId, 'up' | 'down') => Promise
+ * @param {{value: string, label: string}[]} [props.dayOptions] - opções do campo "Dia" (calendário)
+ * @param {string} [props.emptyMessage] - texto quando a lista está vazia
  */
-export function ExerciseList({ exercises, modalities = [], onUpdate, onDelete, onMove }) {
+export function ExerciseList({ exercises, modalities = [], dayOptions, emptyMessage, onUpdate, onDelete, onMove }) {
   const [editingId, setEditingId] = useState(null);
   const [deletingId, setDeletingId] = useState(null);
   const [moving, setMoving] = useState(false);
@@ -53,7 +55,9 @@ export function ExerciseList({ exercises, modalities = [], onUpdate, onDelete, o
   };
 
   if (exercises.length === 0) {
-    return <p className="empty-state">Nenhum exercício ainda. Adicione pela biblioteca ou em branco.</p>;
+    return (
+      <p className="empty-state">{emptyMessage || 'Nenhum exercício ainda. Adicione pela biblioteca ou em branco.'}</p>
+    );
   }
 
   return (
@@ -65,6 +69,7 @@ export function ExerciseList({ exercises, modalities = [], onUpdate, onDelete, o
           const common = {
             order: exercise.order,
             submitLabel: 'Salvar',
+            dayOptions,
             onCancel: () => setEditingId(null),
             onDelete: deletingId === exercise.id ? undefined : () => handleDelete(exercise),
           };
@@ -82,6 +87,7 @@ export function ExerciseList({ exercises, modalities = [], onUpdate, onDelete, o
                 target_hr: exercise.target_hr === null ? '' : String(exercise.target_hr),
                 cardio_moment: exercise.cardio_moment,
                 notes: exercise.notes || '',
+                day_index: exercise.day_index === null ? '' : String(exercise.day_index),
               }}
               onSubmit={async (payload) => {
                 await onUpdate(exercise.id, payload);
@@ -97,6 +103,7 @@ export function ExerciseList({ exercises, modalities = [], onUpdate, onDelete, o
                 min_series: String(exercise.min_series),
                 min_reps: String(exercise.min_reps),
                 notes: exercise.notes || '',
+                day_index: exercise.day_index === null ? '' : String(exercise.day_index),
               }}
               onSubmit={async (payload) => {
                 await onUpdate(exercise.id, payload);
