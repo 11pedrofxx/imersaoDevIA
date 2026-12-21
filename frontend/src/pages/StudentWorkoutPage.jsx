@@ -2,18 +2,20 @@ import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import WorkoutService from '../services/workoutService';
 import PersonalService from '../services/personalService';
+import { RecordService } from '../services/executionService';
 import { StudentShell } from '../components/StudentShell';
 import { Icon } from '../components/Icon';
-import { PERIOD_LABELS, formatDate } from '../constants/workout';
+import { PERIOD_LABELS, formatDate, formatKg } from '../constants/workout';
 
 /**
  * Detalhe do treino para o aluno (Figma: "Aluno · Detalhe do Treino").
- * O record de cada exercício entra na fase de execução (1.9); por ora aparece como "—".
+ * Mostra o record atual de cada exercício e leva à execução.
  */
 export default function StudentWorkoutPage() {
   const { id } = useParams();
   const [workout, setWorkout] = useState(null);
   const [personalName, setPersonalName] = useState('');
+  const [recordsByExercise, setRecordsByExercise] = useState({});
   const [error, setError] = useState('');
   const [isLoading, setIsLoading] = useState(true);
 
@@ -22,12 +24,17 @@ export default function StudentWorkoutPage() {
     setIsLoading(true);
     setError('');
 
-    Promise.all([WorkoutService.getById(id), PersonalService.listMyPersonals()])
-      .then(([details, personals]) => {
+    Promise.all([
+      WorkoutService.getById(id),
+      PersonalService.listMyPersonals(),
+      RecordService.list(),
+    ])
+      .then(([details, personals, records]) => {
         if (cancelled) return;
         setWorkout(details);
         const owner = personals.find((p) => p.personal_id === details.personal_id);
         setPersonalName(owner ? owner.name : '');
+        setRecordsByExercise(Object.fromEntries(records.map((r) => [r.exercise_id, r])));
       })
       .catch((err) => {
         if (!cancelled) setError(err.message);
@@ -101,16 +108,23 @@ export default function StudentWorkoutPage() {
               </div>
               <div className="ss-exercise__record">
                 <p className="ss-exercise__record-label">Record</p>
-                <p className="ss-exercise__record-value">—</p>
+                <p className="ss-exercise__record-value">
+                  {recordsByExercise[exercise.id]
+                    ? `${formatKg(recordsByExercise[exercise.id].best_load)} × ${recordsByExercise[exercise.id].best_reps}`
+                    : '—'}
+                </p>
               </div>
             </li>
           ))}
         </ol>
 
         <div className="ss-cta">
-          <button type="button" className="button button--primary button--lg button--full-width" disabled>
+          <Link
+            to={`/meus-treinos/${workout.id}/executar`}
+            className="button button--primary button--lg button--full-width"
+          >
             Iniciar treino
-          </button>
+          </Link>
         </div>
       </div>
     </StudentShell>

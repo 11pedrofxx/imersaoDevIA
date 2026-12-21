@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import PersonalService from '../services/personalService';
 import WorkoutService from '../services/workoutService';
+import { RecordService } from '../services/executionService';
 import { useAuth } from '../hooks/useAuth';
 import { StudentShell } from '../components/StudentShell';
 import { Icon } from '../components/Icon';
@@ -27,6 +28,13 @@ export default function StudentDashboardPage() {
   const [nextWorkout, setNextWorkout] = useState(null);
   const [isLoadingPersonals, setIsLoadingPersonals] = useState(true);
   const [isLoadingWorkouts, setIsLoadingWorkouts] = useState(false);
+  const [recordCount, setRecordCount] = useState(null);
+
+  useEffect(() => {
+    RecordService.list()
+      .then((data) => setRecordCount(data.length))
+      .catch(() => setRecordCount(null));
+  }, []);
 
   useEffect(() => {
     PersonalService.listMyPersonals()
@@ -86,7 +94,7 @@ export default function StudentDashboardPage() {
             <p className="ss-stat__label">treinos ativos</p>
           </div>
           <div className="ss-stat">
-            <p className="ss-stat__value ss-stat__value--gold">—</p>
+            <p className="ss-stat__value ss-stat__value--gold">{recordCount ?? '—'}</p>
             <p className="ss-stat__label">records</p>
           </div>
           <div className="ss-stat">
@@ -177,9 +185,12 @@ export default function StudentDashboardPage() {
                       </li>
                     ))}
                   </ul>
-                  <button type="button" className="button button--primary button--lg button--full-width" disabled>
+                  <Link
+                    to={`/meus-treinos/${nextWorkout.id}/executar`}
+                    className="button button--primary button--lg button--full-width"
+                  >
                     Iniciar treino
-                  </button>
+                  </Link>
                 </aside>
               )}
             </div>

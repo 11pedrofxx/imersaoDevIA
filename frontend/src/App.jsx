@@ -10,6 +10,9 @@ import EditWorkoutPage from './pages/EditWorkoutPage'
 import MyPersonalsPage from './pages/MyPersonalsPage'
 import StudentDashboardPage from './pages/StudentDashboardPage'
 import StudentWorkoutPage from './pages/StudentWorkoutPage'
+import ExecuteWorkoutPage from './pages/ExecuteWorkoutPage'
+import WorkoutSummaryPage from './pages/WorkoutSummaryPage'
+import MyRecordsPage from './pages/MyRecordsPage'
 
 function App() {
   return (
@@ -63,6 +66,33 @@ function App() {
             element={
               <ProtectedRoute requiredRole="student">
                 <StudentWorkoutPage />
+              </ProtectedRoute>
+            }
+          />
+
+          <Route
+            path="/meus-treinos/:id/executar"
+            element={
+              <ProtectedRoute requiredRole="student">
+                <ExecuteWorkoutPage />
+              </ProtectedRoute>
+            }
+          />
+
+          <Route
+            path="/execucoes/:executionId/resumo"
+            element={
+              <ProtectedRoute requiredRole="student">
+                <WorkoutSummaryPage />
+              </ProtectedRoute>
+            }
+          />
+
+          <Route
+            path="/records"
+            element={
+              <ProtectedRoute requiredRole="student">
+                <MyRecordsPage />
               </ProtectedRoute>
             }
           />
