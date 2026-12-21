@@ -38,6 +38,13 @@ app.use('/api/personals', personalRoutes);
 const studentRoutes = require('./routes/students');
 app.use('/api/students', studentRoutes);
 
+const executionRoutes = require('./routes/executions');
+app.use('/api/executions', executionRoutes);
+
+const recordRoutes = require('./routes/records');
+app.use('/api/records', recordRoutes);
+
+
 // 404 handler para API
 app.use('/api', (req, res) => {
   res.status(404).json({ error: 'API endpoint não encontrado' });

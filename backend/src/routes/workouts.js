@@ -1,6 +1,7 @@
 const express = require('express');
 const WorkoutController = require('../controllers/workoutController');
 const ExerciseController = require('../controllers/exerciseController');
+const { ExecutionController } = require('../controllers/executionController');
 const { verifyToken, requirePersonal, requireStudent, requireRole } = require('../middleware/authMiddleware');
 
 const router = express.Router();
@@ -17,6 +18,12 @@ router.get('/personal/:personalId', verifyToken, requireStudent, WorkoutControll
  * Detalhes do treino com exercícios (Personal dono ou Aluno vinculado a treino ativo)
  */
 router.get('/:id', verifyToken, requireRole(['personal', 'student']), WorkoutController.getById);
+
+/**
+ * POST /api/workouts/:id/execute
+ * Iniciar (ou retomar) execução de um treino ativo de personal vinculado (Aluno)
+ */
+router.post('/:id/execute', verifyToken, requireStudent, ExecutionController.start);
 
 // As rotas abaixo são exclusivas de Personal
 /**
