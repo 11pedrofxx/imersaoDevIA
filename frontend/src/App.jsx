@@ -4,6 +4,9 @@ import { ProtectedRoute } from './components/ProtectedRoute'
 import LoginPage from './pages/LoginPage'
 import RegisterPage from './pages/RegisterPage'
 import PersonalCodePage from './pages/PersonalCodePage'
+import DashboardPage from './pages/DashboardPage'
+import CreateWorkoutPage from './pages/CreateWorkoutPage'
+import EditWorkoutPage from './pages/EditWorkoutPage'
 
 function App() {
   return (
@@ -15,12 +18,30 @@ function App() {
           <Route path="/register" element={<RegisterPage />} />
           <Route path="/codigo-personal" element={<PersonalCodePage />} />
 
-          {/* Dashboard Routes (futuro) */}
+          {/* Personal Routes */}
           <Route
             path="/dashboard"
             element={
               <ProtectedRoute requiredRole="personal">
-                <div>Dashboard Personal (em construção)</div>
+                <DashboardPage />
+              </ProtectedRoute>
+            }
+          />
+
+          <Route
+            path="/treinos/novo"
+            element={
+              <ProtectedRoute requiredRole="personal">
+                <CreateWorkoutPage />
+              </ProtectedRoute>
+            }
+          />
+
+          <Route
+            path="/treinos/:id"
+            element={
+              <ProtectedRoute requiredRole="personal">
+                <EditWorkoutPage />
               </ProtectedRoute>
             }
           />

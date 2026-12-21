@@ -4,6 +4,7 @@
 export function Input({
   label,
   name,
+  id,
   type = 'text',
   placeholder,
   value,
@@ -16,14 +17,14 @@ export function Input({
   return (
     <div className="form-group">
       {label && (
-        <label htmlFor={name} className="form-label">
+        <label htmlFor={id ?? name} className="form-label">
           {label}
           {required && <span className="required">*</span>}
         </label>
       )}
 
       <input
-        id={name}
+        id={id ?? name}
         name={name}
         type={type}
         placeholder={placeholder}

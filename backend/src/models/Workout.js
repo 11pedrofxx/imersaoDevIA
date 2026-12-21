@@ -59,15 +59,20 @@ class Workout {
     const connection = await pool.getConnection();
 
     try {
-      let sql = `SELECT ${SELECT_FIELDS} FROM workouts WHERE personal_id = ?`;
+      // exercise_count alimenta o card do dashboard sem uma consulta extra por treino
+      let sql = `SELECT w.id, w.personal_id, w.name, w.period, w.description, w.status,
+                        w.created_at, w.updated_at, COUNT(e.id) AS exercise_count
+                   FROM workouts w
+                   LEFT JOIN exercises e ON e.workout_id = w.id
+                  WHERE w.personal_id = ?`;
       const params = [personalId];
 
       if (status) {
-        sql += ' AND status = ?';
+        sql += ' AND w.status = ?';
         params.push(status);
       }
 
-      sql += ' ORDER BY created_at DESC, id DESC';
+      sql += ' GROUP BY w.id ORDER BY w.created_at DESC, w.id DESC';
 
       const [rows] = await connection.execute(sql, params);
       return rows;
