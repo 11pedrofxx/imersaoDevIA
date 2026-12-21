@@ -4,17 +4,9 @@ import toast from 'react-hot-toast';
 import PersonalService from '../services/personalService';
 import { Button } from '../components/Button';
 import { Icon } from '../components/Icon';
+import { initialsOf } from '../utils/initials';
 
 const CODE_LENGTH = 6;
-
-function initialsOf(name) {
-  return name
-    .split(' ')
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => part[0].toUpperCase())
-    .join('');
-}
 
 /**
  * Tela "Último passo" do aluno sem personal (Figma: "Vincular Personal (aluno sem personal)").

@@ -28,6 +28,21 @@ class PersonalService {
   }
 
   /**
+   * Personals vinculados ao aluno logado
+   */
+  static listMyPersonals() {
+    return request(api.get('/students/my-personals'));
+  }
+
+  /**
+   * Aluno desvincula-se de um personal
+   * @param {number} personalId
+   */
+  static unlink(personalId) {
+    return request(api.post(`/personals/unlink-student/${personalId}`));
+  }
+
+  /**
    * Vincular o aluno logado ao personal pelo código (aluno)
    * @param {string} code
    */
