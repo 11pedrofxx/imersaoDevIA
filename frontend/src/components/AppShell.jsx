@@ -9,7 +9,7 @@ const NAV_ITEMS = [
   { label: 'Treinos', icon: 'dumbbell-nav', to: '/dashboard', match: ['/dashboard', '/treinos'] },
   { label: 'Relatórios', icon: 'chart', iconActive: 'chart-accent', to: '/relatorios', match: ['/relatorios'] },
   { label: 'Códigos', icon: 'hash', iconActive: 'hash-accent', to: '/codigos', match: ['/codigos'] },
-  { label: 'Perfil', icon: 'user', to: null },
+  { label: 'Perfil', icon: 'user', iconActive: 'user-accent', to: '/perfil', match: ['/perfil'] },
 ];
 
 function initialsOf(name = '') {

@@ -1,0 +1,186 @@
+/* Perfil do personal (proposta UX/UI): identidade, números do trabalho e atalhos da conta */
+
+.pp {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  max-width: 880px;
+}
+
+.pp-card {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 22px;
+  background: var(--color-background-secondary);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  flex-wrap: wrap;
+}
+
+.pp-avatar {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 64px;
+  height: 64px;
+  border-radius: 999px;
+  background: var(--color-primary);
+  color: #0b0c0f;
+  font: 700 20px var(--font-display);
+}
+
+.pp-identity {
+  flex: 1;
+  min-width: 0;
+}
+
+.pp-name {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 22px;
+  letter-spacing: -0.01em;
+}
+
+.pp-specialty {
+  margin: 2px 0 0;
+  font-size: 14px;
+  color: var(--color-primary);
+}
+
+.pp-mail {
+  margin: 2px 0 0;
+  font-size: 13px;
+  color: var(--color-text-tertiary);
+  overflow-wrap: anywhere;
+}
+
+.pp-caption {
+  margin: 8px 0 -4px;
+  font: 600 11px/1.3 var(--font-family);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-text-tertiary);
+}
+
+.pp-tiles {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.pp-tile {
+  padding: 14px;
+  background: var(--color-background-secondary);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+}
+
+.pp-tile__value {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 24px;
+  line-height: 1.1;
+}
+
+.pp-tile__value--accent {
+  color: var(--color-primary);
+  overflow-wrap: anywhere;
+}
+
+.pp-tile__of {
+  font-size: 14px;
+  color: var(--color-text-tertiary);
+}
+
+.pp-tile__label {
+  margin: 4px 0 0;
+  font-size: 13px;
+  color: var(--color-text-secondary);
+}
+
+.pp-list {
+  display: flex;
+  flex-direction: column;
+  background: var(--color-background-secondary);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+}
+
+.pp-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  padding: 14px 18px;
+  background: none;
+  border: 0;
+  border-top: 1px solid var(--color-border);
+  color: inherit;
+  text-align: left;
+  text-decoration: none;
+  font: inherit;
+  cursor: pointer;
+}
+
+.pp-row:first-child {
+  border-top: 0;
+}
+
+.pp-row:hover {
+  background: var(--color-background-elevated);
+}
+
+.pp-row:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: -2px;
+}
+
+.pp-row__icon {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-md);
+  background: var(--color-background-elevated);
+  color: var(--color-text-secondary);
+}
+
+.pp-row__text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.pp-row__title {
+  font: 600 15px/1.3 var(--font-family);
+}
+
+.pp-row__sub {
+  font-size: 13px;
+  color: var(--color-text-secondary);
+}
+
+.pp-logout {
+  margin-top: 8px;
+}
+
+@media (max-width: 640px) {
+  .pp-tiles {
+    grid-template-columns: 1fr;
+  }
+
+  .pp-card {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .pp-card > .button {
+    width: 100%;
+  }
+}

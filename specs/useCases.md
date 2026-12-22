@@ -721,6 +721,25 @@
 
 ---
 
+## 20. UC020: Gerir Perfil do Personal
+
+> **Proposta UX/UI: sem frame no Figma para o perfil do personal (só o item "Perfil" da navegação), depende de aprovação.**
+
+**Ator Principal:** Personal Trainer
+
+**Fluxo Principal:**
+1. Personal abre "Perfil" no menu
+2. Vê nome, especialidade, e-mail e os números do trabalho: alunos ativos (30 dias), treinos concluídos (30 dias) e código ativo
+3. Edita nome e especialidade (opcional) em "Editar perfil"
+4. Acessa atalhos para Códigos, Relatórios e Notificações, altera a senha ou sai
+
+**Regras:**
+- Nome com 2 a 255 caracteres; especialidade até 255 (vazia remove)
+- Campos de altura e peso são de aluno e não se aplicam ao personal
+- O perfil de cada personal só mostra os próprios dados
+
+---
+
 ## Resumo de Atores
 
 | Ator | Descrição |
@@ -762,6 +781,7 @@
 - ✅ UC016: Receber Notificações
 - ✅ UC017: Acompanhar Evolução
 - ✅ UC019: Meta sugerida e aviso de aluno parado
+- ✅ UC020: Perfil do personal
 
 ---
 

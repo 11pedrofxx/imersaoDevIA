@@ -15,7 +15,6 @@ import WorkoutSummaryPage from './pages/WorkoutSummaryPage'
 import MyRecordsPage from './pages/MyRecordsPage'
 import HistoryPage from './pages/HistoryPage'
 import RecordDetailsPage from './pages/RecordDetailsPage'
-import ProfilePage from './pages/ProfilePage'
 import NotificationsPage from './pages/NotificationsPage'
 import ForgotPasswordPage from './pages/ForgotPasswordPage'
 import ResetPasswordPage from './pages/ResetPasswordPage'
@@ -25,6 +24,7 @@ import StudentReportPage from './pages/StudentReportPage'
 import StudentsPage from './pages/StudentsPage'
 import StudentDetailPage from './pages/StudentDetailPage'
 import CodesPage from './pages/CodesPage'
+import ProfileRouter from './pages/ProfileRouter'
 import InvitePage from './pages/InvitePage'
 
 function App() {
@@ -180,8 +180,8 @@ function App() {
           <Route
             path="/perfil"
             element={
-              <ProtectedRoute requiredRole="student">
-                <ProfilePage />
+              <ProtectedRoute>
+                <ProfileRouter />
               </ProtectedRoute>
             }
           />
