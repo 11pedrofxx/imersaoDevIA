@@ -49,6 +49,7 @@ export function useWorkout(id) {
     workout,
     isLoading,
     error,
+    reload: fetchWorkout,
     updateWorkout: (data) => refresh(() => WorkoutService.update(id, data)),
     changeStatus: (status) => refresh(() => WorkoutService.changeStatus(id, status)),
     removeWorkout: () => WorkoutService.remove(id),

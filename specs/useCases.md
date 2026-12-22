@@ -392,13 +392,13 @@
 **Precondições:**
 - Aluno está autenticado
 - Aluno está vinculado a pelo menos 1 personal
-- Personal tem treinos ativos
+- Personal atribuiu pelo menos um treino ativo ao aluno (UC021)
 
 **Fluxo Principal:**
 1. Aluno acessa o dashboard
 2. Vê a lista de personals vinculados
 3. Clica em um personal para ver os treinos
-4. Sistema exibe todos os treinos ativos desse personal:
+4. Sistema exibe os treinos ativos desse personal **que foram atribuídos a esse aluno** (treino de outro aluno ou sem alunos não aparece, e a API também recusa abri-lo ou executá-lo):
    - Nome, Período (Semana/Mês), Data de Atualização
 5. Aluno pode selecionar um treino para ver detalhes
 6. Sistema exibe:
@@ -409,7 +409,7 @@
    - Notas do personal
 
 **Fluxo Alternativo (Sem Treinos):**
-- 4a. Se personal não tem treinos → Exibe mensagem "Nenhum treino disponível"
+- 4a. Se nenhum treino foi atribuído ao aluno → Exibe "Seu personal ainda não passou nenhum treino para você."
 
 **Pós-condições:**
 - Aluno visualiza treinos
@@ -747,6 +747,42 @@
 
 ---
 
+## 21. UC021: Atribuir Treino a Alunos e Duplicar Treino
+
+> **Proposta UX/UI: sem frame no Figma para a atribuição e a duplicação, depende de aprovação.**
+
+**Ator Principal:** Personal Trainer
+
+**Precondições:**
+- Personal está autenticado
+- Treino existe e pertence ao personal
+- Os alunos escolhidos estão vinculados ao personal
+
+**Fluxo Principal (Atribuir):**
+1. Personal abre "Atribuir a alunos" no menu "..." da lista de treinos ou na tela de editar treino
+2. Sistema lista os alunos vinculados, com os que já recebem o treino marcados
+3. Personal marca ou desmarca alunos (um, vários ou "Selecionar todos") e salva
+4. Sistema define a lista final: quem entrou passa a ver o treino e recebe uma notificação (app e e-mail, se ligado); quem saiu deixa de vê-lo
+5. A coluna "Alunos" da lista mostra para quem é o treino ("Sem alunos", o nome ou "Maria +2")
+
+**Fluxo Alternativo (Duplicar):**
+- 1a. Personal clica em "Duplicar treino" (menu "..." ou tela de editar)
+- 2a. Sistema pede o nome da cópia (sugere "Nome (cópia)") e, opcionalmente, os alunos que já recebem a cópia
+- 3a. Sistema cria uma cópia ativa com os mesmos exercícios, dias, séries e cardio, independente do original
+- 4a. Personal é levado à tela de editar da cópia para ajustar o que quiser
+
+**Regras:**
+- O treino nasce sem alunos: fica invisível para todos (rascunho ou modelo) até ser atribuído; criar não gera notificação
+- O aluno só vê e executa treinos ativos atribuídos a ele; treino não atribuído, inativo ou arquivado responde 404
+- Treino de vários alunos: mudanças valem para todos; a tela avisa e sugere duplicar para algo individual
+- A cópia nunca herda os alunos do original
+- Só é possível atribuir a alunos vinculados ao próprio personal; uma lista com aluno inválido é recusada inteira
+- Reativar um treino avisa só os alunos atribuídos
+- Quando o vínculo acaba (aluno se desvincula ou personal remove), o aluno perde os treinos desse personal; o histórico de execuções é mantido e reentrar não devolve os treinos
+- Bancos criados antes desta funcionalidade recebem a migração 006, que atribui cada treino existente a todos os alunos hoje vinculados
+
+---
+
 ## Resumo de Atores
 
 | Ator | Descrição |
@@ -774,6 +810,7 @@
 - ✅ UC017: Acompanhar Relatórios dos Alunos
 - ✅ UC018: Gerir Alunos (importar CSV, anotações, histórico)
 - ✅ UC019: Progressão e aviso de aluno parado
+- ✅ UC021: Atribuir treino a alunos e duplicar treino
 
 ### Aluno
 - ✅ UC002: Registrar (com Google + Redirect para Código)

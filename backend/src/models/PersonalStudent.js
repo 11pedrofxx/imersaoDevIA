@@ -59,6 +59,16 @@ class PersonalStudent {
         [personalId, studentId]
       );
 
+      // Sem vínculo, o aluno deixa de receber os treinos desse personal (o histórico de execuções fica)
+      if (result.affectedRows > 0) {
+        await connection.execute(
+          `DELETE ws FROM workout_students ws
+             JOIN workouts w ON w.id = ws.workout_id
+            WHERE w.personal_id = ? AND ws.student_id = ?`,
+          [personalId, studentId]
+        );
+      }
+
       return result.affectedRows > 0;
     } finally {
       connection.release();

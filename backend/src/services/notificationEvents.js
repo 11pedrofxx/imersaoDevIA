@@ -2,7 +2,7 @@ const Student = require('../models/Student');
 const Personal = require('../models/Personal');
 const User = require('../models/User');
 const Workout = require('../models/Workout');
-const PersonalStudent = require('../models/PersonalStudent');
+const WorkoutStudent = require('../models/WorkoutStudent');
 const NotificationService = require('./notificationService');
 const MailService = require('./mailService');
 const templates = require('./emailTemplates');
@@ -51,15 +51,16 @@ class NotificationEvents {
   }
 
   /**
-   * Treino criado ou reativado → avisa os alunos vinculados (no app e, se a pessoa não desligou, por e-mail).
+   * Treino atribuído a alunos ou reativado → avisa esses alunos (no app e, se a pessoa não desligou, por e-mail).
    * @param {{id: number, name: string, personal_id: number}} workout
    * @param {boolean} reactivated
+   * @param {number[]} studentIds - alunos que devem receber o aviso
    */
-  static async workoutPublished(workout, reactivated = false) {
+  static async workoutPublished(workout, reactivated, studentIds) {
     try {
       const personal = await Personal.findById(workout.personal_id);
       const personalUser = await User.findById(personal.user_id);
-      const students = await PersonalStudent.findStudentUsers(workout.personal_id);
+      const students = await WorkoutStudent.findUsers(studentIds);
       const link = `/meus-treinos/${workout.id}`;
 
       await Promise.all(

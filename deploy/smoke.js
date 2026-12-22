@@ -89,7 +89,20 @@ async function main() {
   r = await call('POST', '/api/personals/link-student', studentToken, { code });
   check('vincular aluno ao personal', r.status === 201, `${r.status} ${r.body.error ?? ''}`);
 
-  // O aluno se vinculou depois da criação do treino: desativa e reativa para gerar o aviso de treino reativado
+  // O aluno só vê treinos atribuídos a ele: antes da atribuição o treino não existe para ele
+  r = await call('GET', '/api/personals/my-students', personalToken);
+  const assignedStudentId = r.body.data?.[0]?.student_id;
+  r = await call('GET', `/api/workouts/${workoutId}`, studentToken);
+  check('aluno não vê o treino enquanto não for atribuído → 404', r.status === 404, `${r.status}`);
+
+  r = await call('PUT', `/api/workouts/${workoutId}/students`, personalToken, { student_ids: [assignedStudentId] });
+  check('personal atribui o treino ao aluno', r.status === 200 && r.body.data?.added === 1, `${r.status} ${r.body.error ?? ''}`);
+
+  r = await call('POST', `/api/workouts/${workoutId}/duplicate`, personalToken, {});
+  check('duplicar treino: a cópia nasce sem alunos', r.status === 201 && r.body.data?.students?.length === 0, `${r.status} ${r.body.error ?? ''}`);
+  if (r.body.data?.id) await call('DELETE', `/api/workouts/${r.body.data.id}`, personalToken);
+
+  // Desativa e reativa para gerar o aviso de treino reativado
   await call('PATCH', `/api/workouts/${workoutId}/status`, personalToken, { status: 'inactive' });
   r = await call('PATCH', `/api/workouts/${workoutId}/status`, personalToken, { status: 'active' });
   check('reativar treino', r.status === 200, `${r.status}`);

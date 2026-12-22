@@ -217,7 +217,7 @@ export default function StudentDashboardPage() {
                 {isLoadingWorkouts && <p className="vinc-status">Carregando…</p>}
 
                 {!isLoadingWorkouts && workouts.length === 0 && (
-                  <p className="empty-state">Nenhum treino disponível</p>
+                  <p className="empty-state">Seu personal ainda não passou nenhum treino para você.</p>
                 )}
 
                 {!isLoadingWorkouts &&

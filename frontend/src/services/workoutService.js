@@ -88,6 +88,21 @@ class WorkoutService {
   static copyDay(workoutId, payload) {
     return request(api.post(`/workouts/${workoutId}/days/copy`, payload));
   }
+
+  /**
+   * Define para quais alunos o treino vale (lista final de ids de aluno).
+   * Devolve {students, added, removed}.
+   */
+  static assignStudents(workoutId, studentIds) {
+    return request(api.put(`/workouts/${workoutId}/students`, { student_ids: studentIds }));
+  }
+
+  /**
+   * Duplica o treino (com exercícios e dias). `payload` aceita {name, student_ids}; sem alunos a cópia nasce sem ninguém.
+   */
+  static duplicate(workoutId, payload = {}) {
+    return request(api.post(`/workouts/${workoutId}/duplicate`, payload));
+  }
 }
 
 export default WorkoutService;

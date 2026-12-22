@@ -1,8 +1,15 @@
 const Workout = require('../models/Workout');
 const Exercise = require('../models/Exercise');
+const WorkoutStudent = require('../models/WorkoutStudent');
+const PersonalStudent = require('../models/PersonalStudent');
 const { NotFoundError, ValidationError } = require('../utils/errors');
 const { currentMonth, daysInMonth, monthStart } = require('../utils/calendar');
 const NotificationEvents = require('./notificationEvents');
+
+/** Aluno como a API devolve: {id, name, email}. */
+function toStudent(row) {
+  return { id: row.student_id, name: row.name, email: row.email };
+}
 
 class WorkoutService {
   /**
@@ -29,10 +36,8 @@ class WorkoutService {
     // Treino mensal tem calendário do mês (padrão: o mês atual); o semanal não tem mês
     const referenceMonth = data.period === 'month' ? monthStart(data.reference_month || currentMonth()) : null;
 
-    const workout = await Workout.create(personalId, { ...data, reference_month: referenceMonth });
-    await NotificationEvents.workoutPublished(workout);
-
-    return workout;
+    // O treino nasce sem alunos (invisível para eles): o aviso sai quando o personal o atribuir
+    return Workout.create(personalId, { ...data, reference_month: referenceMonth });
   }
 
   /**
@@ -47,9 +52,70 @@ class WorkoutService {
    */
   static async getWorkoutDetails(workoutId, personalId) {
     const workout = await WorkoutService.getOwnedWorkout(workoutId, personalId);
-    const exercises = await Exercise.findByWorkout(workoutId);
+    const [exercises, students] = await Promise.all([
+      Exercise.findByWorkout(workoutId),
+      WorkoutStudent.listByWorkout(workoutId),
+    ]);
 
-    return { ...workout, exercises };
+    return { ...workout, exercises, students: students.map(toStudent) };
+  }
+
+  /**
+   * Alunos do personal que podem receber treinos; recusa quem não está vinculado a ele.
+   * @throws {ValidationError}
+   */
+  static async assertLinkedStudents(personalId, studentIds) {
+    for (const studentId of studentIds) {
+      if (!(await PersonalStudent.exists(personalId, studentId))) {
+        throw new ValidationError('Só é possível atribuir o treino a alunos vinculados a você');
+      }
+    }
+  }
+
+  /**
+   * Define para quais alunos o treino vale. Quem entrou recebe um aviso (se o treino está ativo);
+   * quem saiu deixa de vê-lo, mas o histórico de execuções fica.
+   * @param {number[]} studentIds - lista final de alunos
+   */
+  static async assignStudents(workoutId, personalId, studentIds) {
+    const workout = await WorkoutService.getOwnedWorkout(workoutId, personalId);
+
+    await WorkoutService.assertLinkedStudents(personalId, studentIds);
+
+    const { added, removed } = await WorkoutStudent.setStudents(workoutId, studentIds);
+
+    if (workout.status === 'active' && added.length > 0) {
+      await NotificationEvents.workoutPublished(workout, false, added);
+    }
+
+    const students = await WorkoutStudent.listByWorkout(workoutId);
+
+    return { students: students.map(toStudent), added: added.length, removed: removed.length };
+  }
+
+  /**
+   * Duplica o treino como base para outro aluno: cópia ativa, com os mesmos exercícios e dias.
+   * Sem `student_ids` a cópia nasce sem alunos (ninguém a vê até o personal atribuir).
+   * @param {{name?: string, student_ids?: number[]}} data
+   */
+  static async duplicateWorkout(workoutId, personalId, data = {}) {
+    const workout = await WorkoutService.getOwnedWorkout(workoutId, personalId);
+    const studentIds = data.student_ids || [];
+
+    // Valida antes de criar a cópia, para não deixar um treino órfão se algum aluno for recusado
+    await WorkoutService.assertLinkedStudents(personalId, studentIds);
+
+    const name = data.name || `${workout.name.slice(0, 245)} (cópia)`;
+    const copy = await Workout.duplicate(workoutId, name);
+
+    if (studentIds.length > 0) {
+      await WorkoutStudent.setStudents(copy.id, studentIds);
+      await NotificationEvents.workoutPublished(copy, false, studentIds);
+    }
+
+    const students = await WorkoutStudent.listByWorkout(copy.id);
+
+    return { ...copy, students: students.map(toStudent) };
   }
 
   /**
@@ -89,9 +155,10 @@ class WorkoutService {
     await Workout.update(workoutId, { status });
     const updated = await Workout.findById(workoutId);
 
-    // Voltou a ficar ativo (inativo/arquivado → ativo): avisa os alunos
+    // Voltou a ficar ativo (inativo/arquivado → ativo): avisa os alunos que recebem o treino
     if (status === 'active' && before.status !== 'active') {
-      await NotificationEvents.workoutPublished(updated, true);
+      const students = await WorkoutStudent.listByWorkout(workoutId);
+      await NotificationEvents.workoutPublished(updated, true, students.map((student) => student.student_id));
     }
 
     return updated;

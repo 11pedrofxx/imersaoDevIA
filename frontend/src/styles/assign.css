@@ -1,0 +1,200 @@
+/* Atribuir treino a alunos e duplicar treino (StudentPicker, AssignStudentsModal, DuplicateWorkoutModal, barra do editor) */
+
+/* ---------- Seletor de alunos ---------- */
+.student-picker {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.student-picker__bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.student-picker__count {
+  font: 500 13px var(--font-family);
+  color: var(--color-text-secondary);
+}
+
+.student-picker__link {
+  padding: 0;
+  background: none;
+  border: 0;
+  color: var(--color-primary);
+  font: 600 13px var(--font-family);
+  cursor: pointer;
+}
+
+.student-picker__link:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.student-picker__list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 280px;
+  margin: 0;
+  padding: 0 2px 0 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.student-picker__row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  background: var(--color-background-elevated);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+}
+
+.student-picker__row:hover {
+  border-color: var(--color-text-tertiary);
+}
+
+.student-picker__row:has(input:checked) {
+  border-color: var(--color-primary);
+}
+
+.student-picker__row input {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  accent-color: var(--color-primary);
+  cursor: pointer;
+}
+
+.student-picker__text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.student-picker__name {
+  font: 600 14px var(--font-family);
+  color: var(--color-text-primary);
+}
+
+.student-picker__email {
+  overflow: hidden;
+  font: 400 12px var(--font-family);
+  color: var(--color-text-tertiary);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.student-picker__none,
+.student-picker__empty {
+  margin: 0;
+  font: 400 13px var(--font-family);
+  color: var(--color-text-tertiary);
+  line-height: 1.5;
+}
+
+.student-picker__empty a {
+  color: var(--color-primary);
+}
+
+/* ---------- Modais ---------- */
+.assign-modal {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.assign-modal__lead {
+  margin: 0;
+  font: 400 14px var(--font-family);
+  color: var(--color-text-secondary);
+  line-height: 1.5;
+}
+
+.assign-modal__lead strong {
+  color: var(--color-text-primary);
+  font-weight: 600;
+}
+
+.assign-modal__note {
+  margin: 0;
+  padding: 10px 12px;
+  background: var(--color-background-elevated);
+  border-left: 3px solid var(--color-info);
+  border-radius: var(--radius-sm);
+  font: 400 13px var(--font-family);
+  color: var(--color-text-secondary);
+  line-height: 1.5;
+}
+
+/* ---------- Barra "Alunos deste treino" no editor ---------- */
+.assign-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px 16px;
+  margin-bottom: 20px;
+  padding: 14px 18px;
+  background: var(--color-background-secondary);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+}
+
+.assign-bar__who {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.assign-bar__text {
+  min-width: 0;
+}
+
+.assign-bar__label {
+  margin: 0;
+  font: 600 11px var(--font-family);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-text-tertiary);
+}
+
+.assign-bar__names {
+  margin: 2px 0 0;
+  font: 600 14px var(--font-family);
+  color: var(--color-text-primary);
+}
+
+.assign-bar__names--empty {
+  font-weight: 500;
+  color: var(--color-text-secondary);
+}
+
+.assign-bar__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.assign-bar__warn {
+  flex-basis: 100%;
+  margin: 0;
+  font: 400 13px var(--font-family);
+  color: var(--color-text-secondary);
+}
+
+@media (max-width: 640px) {
+  .assign-bar__actions {
+    width: 100%;
+  }
+
+  .assign-bar__actions > * {
+    flex: 1 1 0;
+  }
+}

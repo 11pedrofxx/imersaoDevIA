@@ -57,6 +57,18 @@ router.delete('/:id', verifyToken, requirePersonal, WorkoutController.remove);
 router.patch('/:id/status', verifyToken, requirePersonal, WorkoutController.changeStatus);
 
 /**
+ * PUT /api/workouts/:id/students
+ * Definir para quais alunos o treino vale
+ */
+router.put('/:id/students', verifyToken, requirePersonal, WorkoutController.assignStudents);
+
+/**
+ * POST /api/workouts/:id/duplicate
+ * Duplicar o treino como base para outro aluno
+ */
+router.post('/:id/duplicate', verifyToken, requirePersonal, WorkoutController.duplicate);
+
+/**
  * GET /api/workouts/:workoutId/exercises
  * Listar exercícios do treino
  */

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useWorkout } from '../hooks/useWorkout';
 import { AppShell } from '../components/AppShell';
 import { ExerciseForm } from '../components/ExerciseForm';
@@ -7,6 +7,10 @@ import { CardioForm } from '../components/CardioForm';
 import { ExerciseList } from '../components/ExerciseList';
 import { ExerciseLibrary } from '../components/ExerciseLibrary';
 import { CopyDayModal } from '../components/CopyDayModal';
+import { AssignStudentsModal } from '../components/AssignStudentsModal';
+import { DuplicateWorkoutModal } from '../components/DuplicateWorkoutModal';
+import { Icon } from '../components/Icon';
+import '../styles/assign.css';
 import { WorkoutCalendar } from '../components/WorkoutCalendar';
 import { Button } from '../components/Button';
 import { useExerciseCatalog } from '../hooks/useExerciseCatalog';
@@ -50,6 +54,7 @@ function resolveSelected(workout, chosen) {
  */
 export default function EditWorkoutPage() {
   const { id } = useParams();
+  const navigate = useNavigate();
   const {
     workout,
     isLoading,
@@ -60,6 +65,7 @@ export default function EditWorkoutPage() {
     removeExercise,
     moveExercise,
     copyDay,
+    reload,
   } = useWorkout(id);
   const catalog = useExerciseCatalog();
 
@@ -68,6 +74,8 @@ export default function EditWorkoutPage() {
   const [libraryBusy, setLibraryBusy] = useState(false);
   const [copyOpen, setCopyOpen] = useState(false);
   const [copyBusy, setCopyBusy] = useState(false);
+  const [assignOpen, setAssignOpen] = useState(false);
+  const [duplicateOpen, setDuplicateOpen] = useState(false);
   const [chosenDay, setChosenDay] = useState(null);
 
   if (isLoading) {
@@ -170,6 +178,35 @@ export default function EditWorkoutPage() {
         </Link>
       }
     >
+
+      <div className="assign-bar">
+        <div className="assign-bar__who">
+          <Icon name="users-secondary" size={20} />
+          <div className="assign-bar__text">
+            <p className="assign-bar__label">Alunos deste treino</p>
+            <p className={`assign-bar__names${workout.students.length === 0 ? ' assign-bar__names--empty' : ''}`}>
+              {workout.students.length === 0
+                ? 'Ninguém ainda: nenhum aluno vê este treino'
+                : workout.students.map((student) => student.name).join(', ')}
+            </p>
+          </div>
+        </div>
+
+        <div className="assign-bar__actions">
+          <Button variant="outline" size="sm" onClick={() => setDuplicateOpen(true)}>
+            Duplicar treino
+          </Button>
+          <Button size="sm" onClick={() => setAssignOpen(true)}>
+            Atribuir a alunos
+          </Button>
+        </div>
+
+        {workout.students.length > 1 && (
+          <p className="assign-bar__warn">
+            Mudanças aqui valem para os {workout.students.length} alunos. Para algo individual, duplique o treino.
+          </p>
+        )}
+      </div>
 
       <div className="editor editor--workout">
         <section className="panel">
@@ -289,6 +326,25 @@ export default function EditWorkoutPage() {
           busy={libraryBusy}
         />
       </div>
+
+      <AssignStudentsModal
+        open={assignOpen}
+        workout={workout}
+        onClose={() => setAssignOpen(false)}
+        onSaved={async () => {
+          await reload();
+          setAssignOpen(false);
+        }}
+      />
+      <DuplicateWorkoutModal
+        open={duplicateOpen}
+        workout={workout}
+        onClose={() => setDuplicateOpen(false)}
+        onDuplicated={(copy) => {
+          setDuplicateOpen(false);
+          navigate(`/treinos/${copy.id}`);
+        }}
+      />
 
       {dayIndex !== null && (
         <CopyDayModal

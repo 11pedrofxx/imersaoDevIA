@@ -1,12 +1,12 @@
 const Workout = require('../models/Workout');
 const Exercise = require('../models/Exercise');
-const PersonalStudent = require('../models/PersonalStudent');
 const WorkoutExecution = require('../models/WorkoutExecution');
 const ExerciseRecord = require('../models/ExerciseRecord');
 const RecordService = require('./recordService');
 const { NotFoundError, ConflictError, ValidationError } = require('../utils/errors');
 const { assertValidDay } = require('../utils/calendar');
 const NotificationEvents = require('./notificationEvents');
+const { assertStudentCanAccess } = require('./workoutAccess');
 
 class ExecutionService {
   /**
@@ -22,15 +22,7 @@ class ExecutionService {
   static async startExecution(studentId, workoutId, day) {
     const workout = await Workout.findById(workoutId);
 
-    if (!workout || workout.status !== 'active') {
-      throw new NotFoundError('Treino não encontrado');
-    }
-
-    const linked = await PersonalStudent.exists(workout.personal_id, studentId);
-
-    if (!linked) {
-      throw new NotFoundError('Treino não encontrado');
-    }
+    await assertStudentCanAccess(studentId, workout);
 
     const hasCalendar = (await Exercise.countAssigned(workoutId)) > 0;
     let dayIndex = null;

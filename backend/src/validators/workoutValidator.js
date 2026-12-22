@@ -79,9 +79,40 @@ const listWorkoutsQuerySchema = Joi.object({
     }),
 });
 
+// Alunos escolhidos: lista (pode ser vazia, para tirar todos) de ids sem repetir
+const studentIdsField = Joi.array()
+  .items(Joi.number().integer().min(1))
+  .unique()
+  .max(500)
+  .messages({
+    'array.base': 'Alunos devem ser uma lista de ids',
+    'array.unique': 'Alunos não podem repetir',
+    'array.max': 'Alunos demais em uma única atribuição',
+    'number.base': 'Id de aluno inválido',
+    'number.integer': 'Id de aluno inválido',
+    'number.min': 'Id de aluno inválido',
+  });
+
+/**
+ * Schema para atribuir o treino a alunos (lista final: quem não estiver nela deixa de receber)
+ */
+const assignStudentsSchema = Joi.object({
+  student_ids: studentIdsField.required().messages({ 'any.required': 'Informe os alunos do treino' }),
+});
+
+/**
+ * Schema para duplicar o treino (nome da cópia e alunos são opcionais)
+ */
+const duplicateWorkoutSchema = Joi.object({
+  name: nameField.optional(),
+  student_ids: studentIdsField.optional(),
+});
+
 module.exports = {
   createWorkoutSchema,
   updateWorkoutSchema,
   changeStatusSchema,
   listWorkoutsQuerySchema,
+  assignStudentsSchema,
+  duplicateWorkoutSchema,
 };

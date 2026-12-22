@@ -100,6 +100,20 @@ CREATE TABLE workouts (
   KEY idx_personal_status (personal_id, status)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- ============ WORKOUT_STUDENTS ============
+-- Atribuição de treinos a alunos: o aluno só vê os treinos atribuídos a ele
+CREATE TABLE workout_students (
+  workout_id INT NOT NULL,
+  student_id INT NOT NULL,
+  assigned_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (workout_id, student_id),
+  CONSTRAINT fk_ws_workout FOREIGN KEY (workout_id)
+    REFERENCES workouts(id) ON DELETE CASCADE ON UPDATE CASCADE,
+  CONSTRAINT fk_ws_student FOREIGN KEY (student_id)
+    REFERENCES students(id) ON DELETE CASCADE ON UPDATE CASCADE,
+  KEY idx_ws_student (student_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 -- ============ EXERCISES ============
 CREATE TABLE exercises (
   id INT AUTO_INCREMENT PRIMARY KEY,

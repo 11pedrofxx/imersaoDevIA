@@ -1,9 +1,8 @@
 const pool = require('../config/database');
 const Workout = require('../models/Workout');
 const Exercise = require('../models/Exercise');
-const PersonalStudent = require('../models/PersonalStudent');
 const { suggestNext } = require('../utils/progression');
-const { NotFoundError } = require('../utils/errors');
+const { assertStudentCanAccess } = require('./workoutAccess');
 
 class ProgressionService {
   /**
@@ -15,9 +14,7 @@ class ProgressionService {
   static async forWorkout(studentId, workoutId) {
     const workout = await Workout.findById(workoutId);
 
-    if (!workout || workout.status !== 'active' || !(await PersonalStudent.exists(workout.personal_id, studentId))) {
-      throw new NotFoundError('Treino não encontrado');
-    }
+    await assertStudentCanAccess(studentId, workout);
 
     const exercises = await Exercise.findByWorkout(workoutId, { type: 'strength' });
     if (exercises.length === 0) return [];

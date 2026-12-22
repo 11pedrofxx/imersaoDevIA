@@ -7,6 +7,8 @@ import { WorkoutRow } from '../components/WorkoutRow';
 import { Icon } from '../components/Icon';
 import { Button } from '../components/Button';
 import { ConfirmDialog } from '../components/ConfirmDialog';
+import { AssignStudentsModal } from '../components/AssignStudentsModal';
+import { DuplicateWorkoutModal } from '../components/DuplicateWorkoutModal';
 import { STATUS_TABS } from '../constants/workout';
 import toast from 'react-hot-toast';
 
@@ -59,6 +61,8 @@ export default function DashboardPage() {
   };
 
   const [pendingDelete, setPendingDelete] = useState(null);
+  const [assigning, setAssigning] = useState(null);
+  const [duplicating, setDuplicating] = useState(null);
 
   const handleDelete = (workout) => setPendingDelete(workout);
 
@@ -137,6 +141,8 @@ export default function DashboardPage() {
                   key={workout.id}
                   workout={workout}
                   onEdit={() => navigate(`/treinos/${workout.id}`)}
+                  onAssign={() => setAssigning(workout)}
+                  onDuplicate={() => setDuplicating(workout)}
                   onArchiveToggle={() => !busy && handleArchiveToggle(workout)}
                   onDelete={() => !busy && handleDelete(workout)}
                 />
@@ -148,8 +154,27 @@ export default function DashboardPage() {
 
       <div className="info-banner">
         <Icon name="eye-info" size={16} />
-        <span>Treinos arquivados somem para os alunos, mas o histórico de execuções é mantido.</span>
+        <span>Treinos arquivados ou sem alunos não aparecem para os alunos. O histórico de execuções é mantido.</span>
       </div>
+      {assigning && (
+        <AssignStudentsModal
+          open
+          workout={assigning}
+          onClose={() => setAssigning(null)}
+          onSaved={() => {
+            setAssigning(null);
+            reload();
+          }}
+        />
+      )}
+      {duplicating && (
+        <DuplicateWorkoutModal
+          open
+          workout={duplicating}
+          onClose={() => setDuplicating(null)}
+          onDuplicated={(copy) => navigate(`/treinos/${copy.id}`)}
+        />
+      )}
       <ConfirmDialog
         open={pendingDelete !== null}
         title="Excluir treino?"

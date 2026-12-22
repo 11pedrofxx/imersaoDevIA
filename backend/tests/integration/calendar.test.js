@@ -1,13 +1,17 @@
 const { describe, it, before, after } = require('node:test');
 const assert = require('node:assert/strict');
-const { startServer, stopServer, api, registerPersonal, registerStudent, link } = require('../helpers');
+const { startServer, stopServer, api, registerPersonal, registerStudent, link, assign } = require('../helpers');
 
 describe('calendário do treino (exercícios por dia)', () => {
   let personal;
   let student;
 
-  const createWorkout = async (body = { name: 'Semanal', period: 'week' }) =>
-    (await api('POST', '/api/workouts', { token: personal.token, body })).data;
+  // O treino já nasce atribuído ao aluno do teste (aluno só vê treinos atribuídos a ele)
+  const createWorkout = async (body = { name: 'Semanal', period: 'week' }) => {
+    const workout = (await api('POST', '/api/workouts', { token: personal.token, body })).data;
+    await assign(personal, workout, [student]);
+    return workout;
+  };
   const addItem = (workout, body, token = personal.token) =>
     api('POST', `/api/workouts/${workout.id}/exercises`, { token, body: { min_series: 3, min_reps: 10, ...body } });
   const activate = (workout) =>

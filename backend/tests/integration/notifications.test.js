@@ -1,6 +1,6 @@
 const { describe, it, before, after, beforeEach } = require('node:test');
 const assert = require('node:assert/strict');
-const { startServer, stopServer, api, registerPersonal, registerStudent, link, createWorkout } = require('../helpers');
+const { startServer, stopServer, api, registerPersonal, registerStudent, link, createWorkout, assign } = require('../helpers');
 const MailService = require('../../src/services/mailService');
 
 const list = async (user) => (await api('GET', '/api/notifications', { token: user.token })).data;
@@ -74,26 +74,33 @@ describe('notificações no app e e-mails de aviso', () => {
   });
 
   describe('treino novo ou reativado (avisos aos alunos)', () => {
-    it('criar um treino avisa só os alunos vinculados, no app e por e-mail', async () => {
+    it('criar um treino não avisa ninguém; atribuir avisa só os alunos atribuídos, no app e por e-mail', async () => {
       const personal = await registerPersonal('Carlos Lima');
-      const linked = await registerStudent('Maria Souza');
+      const assigned = await registerStudent('Maria Souza');
+      const otherLinked = await registerStudent('João Lima');
       const stranger = await registerStudent('Estranho');
-      await link(linked, personal);
+      await link(assigned, personal, { assign: false });
+      await link(otherLinked, personal, { assign: false });
       MailService.clearOutbox();
 
-      const { workout } = await createWorkout(personal, { name: 'Treino de Peito', active: false });
+      const { workout } = await createWorkout(personal, { name: 'Treino de Peito', active: false, assign: false });
+      assert.equal((await list(assigned)).items.length, 0, 'o treino nasce sem alunos: ninguém é avisado');
 
-      const n = (await list(linked)).items[0];
+      await assign(personal, workout, [assigned]);
+
+      const n = (await list(assigned)).items[0];
       assert.equal(n.type, 'workout_created');
       assert.equal(n.title, 'Novo treino de Carlos Lima');
       assert.match(n.body, /Treino de Peito/);
       assert.equal(n.link, `/meus-treinos/${workout.id}`);
+      assert.equal((await list(otherLinked)).items.length, 0, 'aluno vinculado mas não atribuído não recebe');
       assert.equal((await list(stranger)).items.length, 0, 'aluno não vinculado não recebe');
       assert.equal((await list(personal)).items.filter((x) => x.type === 'workout_created').length, 0, 'o personal não avisa a si mesmo');
 
-      const mail = mailsTo(linked.email)[0];
+      const mail = mailsTo(assigned.email)[0];
       assert.match(mail.subject, /Novo treino de Carlos Lima: Treino de Peito/);
       assert.ok(mail.text.includes(`/meus-treinos/${workout.id}`));
+      assert.equal(mailsTo(otherLinked.email).length, 0);
       assert.equal(mailsTo(stranger.email).length, 0);
     });
 

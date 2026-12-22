@@ -7,14 +7,26 @@ import { PERIOD_LABELS, formatDate } from '../constants/workout';
  * @param {object} props
  * @param {object} props.workout - item de GET /api/workouts (com exercise_count)
  * @param {function} props.onEdit - () => void
+ * @param {function} props.onAssign - () => void (atribuir a alunos)
+ * @param {function} props.onDuplicate - () => void
  * @param {function} props.onArchiveToggle - () => void
  * @param {function} props.onDelete - () => void
  */
-export function WorkoutRow({ workout, onEdit, onArchiveToggle, onDelete }) {
+/** Para quem é o treino: "Sem alunos", o nome (1 aluno) ou "Maria +2". */
+function studentsLabel(workout) {
+  if (workout.students_count === 0) return 'Sem alunos';
+  if (workout.students_count === 1) return workout.first_student_name;
+  return `${workout.first_student_name} +${workout.students_count - 1}`;
+}
+
+export function WorkoutRow({ workout, onEdit, onAssign, onDuplicate, onArchiveToggle, onDelete }) {
   const isArchived = workout.status === 'archived';
+  const hasStudents = workout.students_count > 0;
 
   const menuItems = [
     { label: 'Editar treino', icon: 'dumbbell-menu', onSelect: onEdit },
+    { label: 'Atribuir a alunos', icon: 'users-secondary', onSelect: onAssign },
+    { label: 'Duplicar treino', icon: 'copy-light', onSelect: onDuplicate },
     {
       label: isArchived ? 'Reativar treino' : 'Arquivar treino',
       icon: 'trash',
@@ -34,7 +46,7 @@ export function WorkoutRow({ workout, onEdit, onArchiveToggle, onDelete }) {
           {workout.description && <p className="row-sub">{workout.description}</p>}
           <p className="row-meta">
             {PERIOD_LABELS[workout.period]} · {workout.exercise_count} {workout.exercise_count === 1 ? 'exercício' : 'exercícios'} ·{' '}
-            {formatDate(workout.updated_at)}
+            {studentsLabel(workout)} · {formatDate(workout.updated_at)}
           </p>
         </div>
       </div>
@@ -45,9 +57,11 @@ export function WorkoutRow({ workout, onEdit, onArchiveToggle, onDelete }) {
 
       <div>{workout.exercise_count}</div>
 
-      {/* Vinculação de alunos ainda não existe (fase 1.5) */}
-      <div className="muted" title="Disponível após a vinculação de alunos">
-        —
+      <div
+        className={hasStudents ? '' : 'muted'}
+        title={hasStudents ? undefined : 'Nenhum aluno vê este treino ainda'}
+      >
+        {studentsLabel(workout)}
       </div>
 
       <div>{formatDate(workout.updated_at)}</div>

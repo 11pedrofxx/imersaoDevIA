@@ -116,6 +116,44 @@ class WorkoutController {
   }
 
   /**
+   * PUT /api/workouts/:id/students
+   * Definir para quais alunos o treino vale (lista final)
+   */
+  static async assignStudents(req, res, next) {
+    try {
+      const id = parseId(req.params.id, 'ID do treino');
+      const { student_ids: studentIds } = validate(req.body || {}, workoutValidator.assignStudentsSchema);
+      const data = await WorkoutService.assignStudents(id, req.user.personalId, studentIds);
+
+      res.json({
+        message: 'Alunos do treino atualizados com sucesso',
+        data,
+      });
+    } catch (err) {
+      next(err);
+    }
+  }
+
+  /**
+   * POST /api/workouts/:id/duplicate
+   * Duplicar o treino (opcionalmente já atribuindo a alunos)
+   */
+  static async duplicate(req, res, next) {
+    try {
+      const id = parseId(req.params.id, 'ID do treino');
+      const data = validate(req.body || {}, workoutValidator.duplicateWorkoutSchema);
+      const workout = await WorkoutService.duplicateWorkout(id, req.user.personalId, data);
+
+      res.status(201).json({
+        message: 'Treino duplicado com sucesso',
+        data: workout,
+      });
+    } catch (err) {
+      next(err);
+    }
+  }
+
+  /**
    * GET /api/workouts/personal/:personalId
    * Aluno lista os treinos ativos de um personal vinculado
    */
