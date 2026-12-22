@@ -6,7 +6,9 @@ import { ExerciseForm } from '../components/ExerciseForm';
 import { CardioForm } from '../components/CardioForm';
 import { ExerciseList } from '../components/ExerciseList';
 import { ExerciseLibrary } from '../components/ExerciseLibrary';
+import { CopyDayModal } from '../components/CopyDayModal';
 import { WorkoutCalendar } from '../components/WorkoutCalendar';
+import { Button } from '../components/Button';
 import { useExerciseCatalog } from '../hooks/useExerciseCatalog';
 import {
   DEFAULT_CARDIO_MINUTES,
@@ -17,6 +19,7 @@ import {
 import {
   countByDay,
   dayLabel,
+  dayShortName,
   dayOptions as buildDayOptions,
   maxDay,
   todayDay,
@@ -56,12 +59,15 @@ export default function EditWorkoutPage() {
     updateExercise,
     removeExercise,
     moveExercise,
+    copyDay,
   } = useWorkout(id);
   const catalog = useExerciseCatalog();
 
   const [showAddExercise, setShowAddExercise] = useState(false);
   const [showAddCardio, setShowAddCardio] = useState(false);
   const [libraryBusy, setLibraryBusy] = useState(false);
+  const [copyOpen, setCopyOpen] = useState(false);
+  const [copyBusy, setCopyBusy] = useState(false);
   const [chosenDay, setChosenDay] = useState(null);
 
   if (isLoading) {
@@ -92,6 +98,24 @@ export default function EditWorkoutPage() {
   const visible = workout.exercises.filter((e) => e.day_index === dayIndex);
   const options = buildDayOptions(workout);
   const selectedLabel = selected === 'none' ? 'Sem dia definido' : dayLabel(workout, selected);
+
+  const handleCopyDay = async (payload) => {
+    setCopyBusy(true);
+    try {
+      const result = await copyDay(payload);
+      const names = payload.to_days.map((day) => dayShortName(workout.period, day)).join(', ');
+      toast.success(
+        payload.mode === 'replace'
+          ? `Exercícios substituídos em ${names}.`
+          : `${result.copied} item(ns) copiado(s) para ${names}.`
+      );
+      setCopyOpen(false);
+    } catch (err) {
+      toast.error(err.message);
+    } finally {
+      setCopyBusy(false);
+    }
+  };
 
   const handleMonthChange = async (referenceMonth) => {
     try {
@@ -173,7 +197,14 @@ export default function EditWorkoutPage() {
             today={todayDay(workout)}
           />
 
-          <h3 className="cal-day-title">{selectedLabel}</h3>
+          <div className="cal-day-head">
+            <h3 className="cal-day-title">{selectedLabel}</h3>
+            {dayIndex !== null && visible.length > 0 && (
+              <Button variant="outline" size="sm" onClick={() => setCopyOpen(true)}>
+                Copiar para...
+              </Button>
+            )}
+          </div>
 
           {selected === 'none' && assignedCount > 0 && (
             <p className="cal-hint cal-hint--warn">
@@ -258,6 +289,18 @@ export default function EditWorkoutPage() {
           busy={libraryBusy}
         />
       </div>
+
+      {dayIndex !== null && (
+        <CopyDayModal
+          open={copyOpen}
+          workout={workout}
+          fromDay={dayIndex}
+          counts={counts}
+          busy={copyBusy}
+          onClose={() => setCopyOpen(false)}
+          onCopy={handleCopyDay}
+        />
+      )}
     </AppShell>
   );
 }

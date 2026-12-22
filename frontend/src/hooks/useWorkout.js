@@ -59,5 +59,6 @@ export function useWorkout(id) {
       refresh(() => WorkoutService.removeExercise(exerciseId)),
     moveExercise: (exerciseId, direction) =>
       refresh(() => WorkoutService.moveExercise(exerciseId, direction)),
+    copyDay: (data) => refresh(() => WorkoutService.copyDay(id, data)),
   };
 }

@@ -199,9 +199,35 @@ const moveExerciseSchema = Joi.object({
   }),
 });
 
+const copyDaySchema = Joi.object({
+  from_day: Joi.number().integer().min(1).max(31).required().messages({
+    'any.required': 'Dia de origem é obrigatório',
+    'number.base': 'Dia de origem deve ser um número',
+    'number.integer': 'Dia de origem deve ser um número inteiro',
+    'number.min': 'Dia de origem deve ser entre 1 e 31',
+    'number.max': 'Dia de origem deve ser entre 1 e 31',
+  }),
+  to_days: Joi.array()
+    .items(Joi.number().integer().min(1).max(31))
+    .unique()
+    .min(1)
+    .max(31)
+    .required()
+    .messages({
+      'any.required': 'Escolha pelo menos um dia de destino',
+      'array.base': 'Dias de destino devem ser uma lista',
+      'array.min': 'Escolha pelo menos um dia de destino',
+      'array.unique': 'Dias de destino não podem repetir',
+    }),
+  mode: Joi.string().valid('append', 'replace').default('append').messages({
+    'any.only': 'Modo deve ser "append" (somar) ou "replace" (substituir)',
+  }),
+});
+
 module.exports = {
   createExerciseSchema,
   updateExerciseSchema,
   moveExerciseSchema,
+  copyDaySchema,
   CARDIO_MOMENTS,
 };

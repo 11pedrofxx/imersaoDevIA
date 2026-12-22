@@ -80,6 +80,14 @@ class WorkoutService {
   static moveExercise(exerciseId, direction) {
     return request(api.patch(`/exercises/${exerciseId}/move`, { direction }));
   }
+
+  /**
+   * Copia os exercícios de um dia para outros dias.
+   * @param {{from_day: number, to_days: number[], mode: 'append'|'replace'}} payload
+   */
+  static copyDay(workoutId, payload) {
+    return request(api.post(`/workouts/${workoutId}/days/copy`, payload));
+  }
 }
 
 export default WorkoutService;

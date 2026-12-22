@@ -41,6 +41,25 @@ class ExerciseController {
   }
 
   /**
+   * POST /api/workouts/:workoutId/days/copy
+   * Copiar os exercícios de um dia para outros dias (somar ou substituir)
+   */
+  static async copyDay(req, res, next) {
+    try {
+      const workoutId = parseId(req.params.workoutId, 'ID do treino');
+      const data = validate(req.body || {}, exerciseValidator.copyDaySchema);
+      const result = await ExerciseService.copyDay(workoutId, req.user.personalId, data);
+
+      res.json({
+        message: data.mode === 'replace' ? 'Dia substituído com sucesso' : 'Dia copiado com sucesso',
+        data: result,
+      });
+    } catch (err) {
+      next(err);
+    }
+  }
+
+  /**
    * PUT /api/exercises/:id
    * Editar exercício
    */

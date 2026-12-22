@@ -68,4 +68,10 @@ router.get('/:workoutId/exercises', verifyToken, requirePersonal, ExerciseContro
  */
 router.post('/:workoutId/exercises', verifyToken, requirePersonal, ExerciseController.create);
 
+/**
+ * POST /api/workouts/:workoutId/days/copy
+ * Copiar os exercícios de um dia para outros dias (mode: append | replace)
+ */
+router.post('/:workoutId/days/copy', verifyToken, requirePersonal, ExerciseController.copyDay);
+
 module.exports = router;

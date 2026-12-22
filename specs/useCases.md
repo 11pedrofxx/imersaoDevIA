@@ -345,6 +345,13 @@
 - 5d. Personal usa as setas "para cima" e "para baixo" do item (exercício de musculação ou cardio)
 - 5e. Sistema troca a posição do item com a do vizinho; no primeiro item a seta para cima e no último a seta para baixo ficam desabilitadas
 
+**Fluxo Alternativo (Copiar dia) — proposta UX/UI, sem frame no Figma, depende de aprovação:**
+- 5f. Com um dia selecionado que tem exercícios, personal clica em "Copiar para..."
+- 5g. Sistema abre a escolha de um ou mais dias de destino (exceto o de origem), mostrando quantos itens cada dia já tem
+- 5h. Se todos os dias escolhidos estiverem vazios, a cópia entra direto (somar)
+- 5i. Se algum dia escolhido já tiver exercícios, sistema pergunta: **somar** aos exercícios existentes, ou **substituir** os exercícios desses dias (com aviso de que o histórico de execução deles é apagado); "Voltar" mantém a seleção
+- 5j. Cópia é atômica: todos os itens entram ou nenhum entra; os itens copiados têm a mesma configuração (séries, repetições, cardio) e ganham novas posições no fim do treino
+
 **Pós-condições:**
 - Treino atualizado
 - Alunos veem a nova versão

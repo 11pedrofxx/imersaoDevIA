@@ -114,6 +114,31 @@ class ExerciseService {
   }
 
   /**
+   * Copia os itens de um dia para outros dias do calendário do treino.
+   * mode 'append' soma aos itens já existentes; 'replace' substitui os itens dos dias de destino.
+   * @returns {Promise<{copied: number, removed: number, exercises: object[]}>}
+   */
+  static async copyDay(workoutId, personalId, { from_day, to_days, mode }) {
+    const workout = await WorkoutService.getOwnedWorkout(workoutId, personalId);
+
+    assertValidDay(workout, from_day);
+    to_days.forEach((day) => assertValidDay(workout, day));
+
+    if (to_days.includes(from_day)) {
+      throw new ValidationError('O dia de destino não pode ser o mesmo dia de origem');
+    }
+
+    const sourceItems = await Exercise.findByWorkout(workoutId, { day: from_day });
+    if (sourceItems.length === 0) {
+      throw new ValidationError('O dia de origem não tem exercícios para copiar');
+    }
+
+    const result = await Exercise.copyDay(workoutId, from_day, to_days, mode);
+
+    return { ...result, exercises: await Exercise.findByWorkout(workoutId) };
+  }
+
+  /**
    * Deletar exercício
    */
   static async deleteExercise(exerciseId, personalId) {

@@ -265,6 +265,73 @@ class Exercise {
   }
 
   /**
+   * Copia os itens de um dia para outros dias do mesmo treino, numa única transação.
+   * mode 'append' soma ao fim dos dias de destino; 'replace' apaga antes os itens desses dias.
+   * @param {number} workoutId
+   * @param {number} fromDay - dia de origem
+   * @param {number[]} toDays - dias de destino (sem repetir o de origem)
+   * @param {'append'|'replace'} mode
+   * @returns {Promise<{copied: number, removed: number}>}
+   */
+  static async copyDay(workoutId, fromDay, toDays, mode) {
+    const connection = await pool.getConnection();
+
+    try {
+      await connection.beginTransaction();
+
+      const [source] = await connection.execute(
+        `SELECT name, type, min_series, min_reps, progression_step, duration_min, distance_km, intensity,
+                target_hr, cardio_moment, notes
+           FROM exercises WHERE workout_id = ? AND day_index = ? ORDER BY \`order\` ASC, id ASC`,
+        [workoutId, fromDay]
+      );
+
+      let removed = 0;
+
+      if (mode === 'replace') {
+        const placeholders = toDays.map(() => '?').join(', ');
+        const [result] = await connection.execute(
+          `DELETE FROM exercises WHERE workout_id = ? AND day_index IN (${placeholders})`,
+          [workoutId, ...toDays]
+        );
+        removed = result.affectedRows;
+      }
+
+      const [[{ next_order: nextOrder }]] = await connection.execute(
+        'SELECT COALESCE(MAX(`order`), 0) + 1 AS next_order FROM exercises WHERE workout_id = ?',
+        [workoutId]
+      );
+
+      let order = nextOrder;
+      for (const day of toDays) {
+        for (const item of source) {
+          await connection.execute(
+            `INSERT INTO exercises
+               (workout_id, name, type, min_series, min_reps, progression_step, duration_min, distance_km,
+                intensity, target_hr, cardio_moment, notes, day_index, \`order\`)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+            [
+              workoutId, item.name, item.type, item.min_series ?? null, item.min_reps ?? null,
+              item.progression_step ?? null, item.duration_min ?? null, item.distance_km ?? null,
+              item.intensity ?? null, item.target_hr ?? null, item.cardio_moment ?? null, item.notes ?? null,
+              day, order,
+            ]
+          );
+          order += 1;
+        }
+      }
+
+      await connection.commit();
+      return { copied: source.length * toDays.length, removed };
+    } catch (err) {
+      await connection.rollback();
+      throw err;
+    } finally {
+      connection.release();
+    }
+  }
+
+  /**
    * Deletar exercício
    * @param {number} id - ID do exercício
    * @returns {Promise<boolean>} true se deletado
