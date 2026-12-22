@@ -109,7 +109,7 @@ Ao terminar uma mudança, rode no mínimo: testes do backend, lint dos dois lado
   2. Faça o commit na branch.
   3. Avance a `master` com `git merge --ff-only feature/<assunto>`.
   4. `git push origin master` e `git push -u origin feature/<assunto>`.
-- **Nunca commite** `backend/package-lock.json`, `frontend/package-lock.json` nem `e2e/package-lock.json` (eles ficam sem rastreio por decisão do projeto). Use `git add -A` e depois `git reset -q <locks>`.
+- **Lockfiles são versionados:** `backend/package-lock.json`, `frontend/package-lock.json` e `e2e/package-lock.json` entram no commit junto com qualquer mudança de dependência. Sem eles, `npm install` no CI e nos Dockerfiles resolve versões diferentes das testadas. Ao mudar dependências, rode `npm install` e commite o lockfile alterado.
 - Mensagens de commit em português, no formato `feat:`, `fix:` ou `chore:`, com resumo em tópicos quando a mudança for grande. Termine com o trailer `Co-Authored-By` indicado pelo sistema naquela sessão.
 - Conferir o CI depois do push: o workflow `.github/workflows/ci.yml` tem os jobs backend (lint), frontend (lint e build), smoke, e2e (testes de tela) e docker.
 
