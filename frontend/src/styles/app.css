@@ -669,11 +669,10 @@ textarea.form-input,
   position: relative;
 }
 
+/* Renderizado no body (ver RowMenu): posição definida em JS, acima de tabelas e cabeçalhos */
 .row-menu__popover {
-  position: absolute;
-  top: 36px;
-  right: 0;
-  z-index: 20;
+  position: fixed;
+  z-index: 1000;
   display: flex;
   flex-direction: column;
   gap: 2px;
@@ -717,6 +716,11 @@ textarea.form-input,
 
 .editor--two {
   grid-template-columns: 320px minmax(0, 1fr);
+}
+
+/* Editar treino: exercícios e biblioteca (as informações ficaram fora da tela) */
+.editor--workout {
+  grid-template-columns: minmax(0, 1fr) 300px;
 }
 
 .panel {
@@ -998,8 +1002,8 @@ textarea.form-input,
 
 /* ---------- Responsivo ---------- */
 @media (max-width: 1180px) {
-  .editor {
-    grid-template-columns: 300px minmax(0, 1fr);
+  .editor--workout {
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .library {
@@ -1060,8 +1064,8 @@ textarea.form-input,
     width: 100%;
   }
 
-  .editor,
-  .editor--two {
+  .editor--two,
+  .editor--workout {
     grid-template-columns: 1fr;
   }
 

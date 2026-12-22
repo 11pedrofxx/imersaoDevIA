@@ -1,15 +1,12 @@
 import { useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useParams } from 'react-router-dom';
 import { useWorkout } from '../hooks/useWorkout';
 import { AppShell } from '../components/AppShell';
-import { WorkoutForm } from '../components/WorkoutForm';
 import { ExerciseForm } from '../components/ExerciseForm';
 import { CardioForm } from '../components/CardioForm';
 import { ExerciseList } from '../components/ExerciseList';
 import { ExerciseLibrary } from '../components/ExerciseLibrary';
 import { WorkoutCalendar } from '../components/WorkoutCalendar';
-import { Button } from '../components/Button';
-import { ConfirmDialog } from '../components/ConfirmDialog';
 import { useExerciseCatalog } from '../hooks/useExerciseCatalog';
 import {
   DEFAULT_CARDIO_MINUTES,
@@ -50,14 +47,11 @@ function resolveSelected(workout, chosen) {
  */
 export default function EditWorkoutPage() {
   const { id } = useParams();
-  const navigate = useNavigate();
   const {
     workout,
     isLoading,
     error,
     updateWorkout,
-    changeStatus,
-    removeWorkout,
     addExercise,
     updateExercise,
     removeExercise,
@@ -67,9 +61,6 @@ export default function EditWorkoutPage() {
 
   const [showAddExercise, setShowAddExercise] = useState(false);
   const [showAddCardio, setShowAddCardio] = useState(false);
-  const [confirmDelete, setConfirmDelete] = useState(false);
-  const [deleting, setDeleting] = useState(false);
-  const [statusBusy, setStatusBusy] = useState(false);
   const [libraryBusy, setLibraryBusy] = useState(false);
   const [chosenDay, setChosenDay] = useState(null);
 
@@ -92,8 +83,6 @@ export default function EditWorkoutPage() {
     );
   }
 
-  const isArchived = workout.status === 'archived';
-
   // Calendário: o personal edita um dia por vez
   const selected = resolveSelected(workout, chosenDay);
   const dayIndex = selected === 'none' ? null : selected;
@@ -104,15 +93,6 @@ export default function EditWorkoutPage() {
   const options = buildDayOptions(workout);
   const selectedLabel = selected === 'none' ? 'Sem dia definido' : dayLabel(workout, selected);
 
-  const handleSaveWorkout = async (payload) => {
-    const saved = await updateWorkout(payload);
-    toast.success('Treino salvo.');
-
-    if (saved?.days_reset) {
-      toast('Período alterado: os exercícios voltaram para "sem dia". Defina os dias no calendário.', { icon: 'ℹ️' });
-    }
-  };
-
   const handleMonthChange = async (referenceMonth) => {
     try {
       const saved = await updateWorkout({ reference_month: referenceMonth });
@@ -122,29 +102,6 @@ export default function EditWorkoutPage() {
       }
     } catch (err) {
       toast.error(err.message);
-    }
-  };
-
-  const handleToggleArchive = async () => {
-    setStatusBusy(true);
-    try {
-      await changeStatus(isArchived ? 'active' : 'archived');
-    } catch (err) {
-      toast.error(err.message);
-    } finally {
-      setStatusBusy(false);
-    }
-  };
-
-  const handleDeleteWorkout = async () => {
-    setDeleting(true);
-    try {
-      await removeWorkout();
-      navigate('/dashboard', { replace: true });
-    } catch (err) {
-      toast.error(err.message);
-      setDeleting(false);
-      setConfirmDelete(false);
     }
   };
 
@@ -184,47 +141,13 @@ export default function EditWorkoutPage() {
       eyebrow="Treinos / Editar"
       title={workout.name}
       actions={
-        <>
-          <Link to="/dashboard" className="button button--ghost">
-            Cancelar
-          </Link>
-          <button type="submit" form="workout-form" className="button button--primary">
-            Salvar treino
-          </button>
-        </>
+        <Link to="/dashboard" className="button button--ghost">
+          Voltar
+        </Link>
       }
     >
 
-      <div className="editor">
-        <section className="panel">
-          <h2 className="panel__title">Informações</h2>
-
-          <WorkoutForm
-            id="workout-form"
-            initialValues={{
-              name: workout.name,
-              period: workout.period,
-              description: workout.description || '',
-            }}
-            onSubmit={handleSaveWorkout}
-          />
-
-          <div className="panel__footer">
-            <Button
-              size="sm"
-              variant="outline"
-              disabled={statusBusy}
-              loading={statusBusy}
-              onClick={handleToggleArchive}
-            >
-              {isArchived ? 'Reativar treino' : 'Arquivar treino'}
-            </Button>
-            <Button size="sm" variant="danger" onClick={() => setConfirmDelete(true)}>
-              Excluir treino
-            </Button>
-          </div>
-        </section>
-
+      <div className="editor editor--workout">
         <section className="panel">
           <div className="panel__header">
             <h2 className="section-title">
@@ -335,16 +258,6 @@ export default function EditWorkoutPage() {
           busy={libraryBusy}
         />
       </div>
-      <ConfirmDialog
-        open={confirmDelete}
-        title="Excluir treino?"
-        message={`O treino "${workout.name}" e todos os seus exercícios serão excluídos. Essa ação não pode ser desfeita.`}
-        confirmLabel="Excluir treino"
-        danger
-        busy={deleting}
-        onConfirm={handleDeleteWorkout}
-        onCancel={() => setConfirmDelete(false)}
-      />
     </AppShell>
   );
 }
