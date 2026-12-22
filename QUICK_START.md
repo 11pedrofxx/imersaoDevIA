@@ -139,7 +139,7 @@ npm run dev
 | Documento | O Quê |
 |-----------|-------|
 | [README.md](./README.md) | Documentação completa |
-| [roadmap.md](./roadmap.md) | Plano de fases |
+| [roadmap.md](./specs/roadmap.md) | Plano de fases |
 | [specs/useCases.md](./specs/useCases.md) | Fluxos de usuário |
 | [specs/ui-ux.md](./specs/ui-ux.md) | Design system |
 | [specs/architecture.md](./specs/architecture.md) | Arquitetura técnica |
@@ -203,7 +203,7 @@ docker-compose up -d --build
 
 Comece a implementar **FASE 1: Autenticação**
 
-Consulte `roadmap.md` para ver o plano completo.
+Consulte `specs/roadmap.md` para ver o plano completo.
 
 ---
 

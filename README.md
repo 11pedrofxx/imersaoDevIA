@@ -188,7 +188,7 @@ imersaoDevIA/
 ├── docker-compose.yml        # Orquestração de containers (desenvolvimento)
 ├── docker-compose.prod.yml   # Produção: Caddy + frontend + backend + MySQL + backup
 ├── .github/workflows/ci.yml  # CI
-├── roadmap.md                # Plano de implementação
+├── specs/roadmap.md          # Plano de implementação
 └── README.md                 # Este arquivo
 ```
 
@@ -202,7 +202,7 @@ Consulte os arquivos em `specs/`:
 - **[UI/UX](./specs/ui-ux.md)** - Design system, componentes, telas
 - **[Arquitetura](./specs/architecture.md)** - Stack técnico, estrutura
 - **[Modelagem de Dados](./specs/data-modeling.md)** - Schema, índices, queries
-- **[RoadMap](./roadmap.md)** - Plano de implementação fase por fase
+- **[RoadMap](./specs/roadmap.md)** - Plano de implementação fase por fase
 - **[Deploy em produção](./deploy/README.md)** - Docker, HTTPS, backup e teste de fumaça
 
 ---
