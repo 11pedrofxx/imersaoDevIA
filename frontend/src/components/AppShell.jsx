@@ -5,7 +5,7 @@ import { NotificationBell } from './NotificationBell';
 
 // Itens do design: só "Treinos" existe hoje; os demais chegam nas fases 1.5 e 1.11
 const NAV_ITEMS = [
-  { label: 'Alunos', icon: 'users', to: '/alunos', match: ['/alunos'] },
+  { label: 'Alunos', icon: 'users', iconActive: 'users-accent', to: '/alunos', match: ['/alunos'] },
   { label: 'Treinos', icon: 'dumbbell-muted', iconActive: 'dumbbell-nav', to: '/dashboard', match: ['/dashboard', '/treinos'] },
   { label: 'Relatórios', icon: 'chart', iconActive: 'chart-accent', to: '/relatorios', match: ['/relatorios'] },
   { label: 'Códigos', icon: 'hash', iconActive: 'hash-accent', to: '/codigos', match: ['/codigos'] },

@@ -325,16 +325,17 @@
 **Fluxo Principal:**
 1. Personal acessa "Meus Treinos"
 2. Encontra o treino na lista
-3. Clica em "Editar" ou no ícone de edição
-4. Sistema abre o formulário com dados do treino
+3. Clica em "Editar treino" no menu "..." da linha
+4. Sistema abre a tela de edição: calendário do treino, exercícios do dia e biblioteca de exercícios
 5. Personal pode modificar:
-   - Nome
-   - Descrição
-   - Período
    - Exercícios e itens de cardio (adicionar, remover, modificar, **reordenar**)
-6. Clica em "Salvar Alterações"
+   - Dias do calendário (escolher o dia e montar o treino dele, ou **copiar um dia para outros**)
+   - Alunos que recebem o treino (UC021)
+6. Cada alteração é salva na hora; "Voltar" leva de volta à lista
 7. Sistema valida e atualiza o treino
-8. Alunos vinculados veem a versão atualizada
+8. Alunos atribuídos veem a versão atualizada
+
+> **Pendente de decisão:** nome, descrição e período são definidos na criação e **não podem mais ser editados** nesta tela (o bloco "Informações" foi retirado a pedido). Para voltar a editá-los, a proposta é um modal em "Editar treino".
 
 **Fluxo Alternativo (Remover Exercício):**
 - 5a. Personal clica em "X" no exercício
@@ -714,13 +715,13 @@
 - Exercício sem carga (peso do corpo): a meta é em repetições (+1 ao bater a meta)
 
 **Fluxo Principal — Aluno parado (Sistema):**
-1. A cada 6 horas o sistema procura alunos vinculados que têm treino ativo do personal e estão há 7 dias ou mais sem finalizar um treino (sem nenhum treino, conta a partir do vínculo)
+1. A cada 6 horas o sistema procura alunos vinculados que têm um treino ativo **atribuído a eles** e estão há 7 dias ou mais sem finalizar um treino (quem nunca treinou conta a partir do que for mais recente entre o vínculo e a primeira atribuição de treino)
 2. O personal recebe um aviso no app ("Fulano está parado", abre a página do aluno)
 3. O aluno recebe um aviso no app e, se não desligou "E-mails de avisos", um e-mail de incentivo
 
 **Regras:**
 - O mesmo aviso não se repete para a mesma pessoa em menos de 7 dias
-- Sem treino ativo do personal, ou aluno removido, ninguém é avisado
+- Sem treino ativo atribuído ao aluno (ou aluno removido), ninguém é avisado
 - Configuração: `INACTIVITY_DAYS` (padrão 7, mínimo 3) e `INACTIVITY_CHECK=0` para desligar
 
 **Pós-condições:**
@@ -771,8 +772,16 @@
 - 3a. Sistema cria uma cópia ativa com os mesmos exercícios, dias, séries e cardio, independente do original
 - 4a. Personal é levado à tela de editar da cópia para ajustar o que quiser
 
+**Fluxo Alternativo (Atribuir a partir do aluno):**
+- 1b. Personal recebe o aviso "Novo aluno vinculado" (ou abre o aluno em "Alunos") e entra na página do aluno
+- 2b. Na seção "Treinos", clica em "Atribuir treinos"
+- 3b. Sistema lista os treinos do personal (arquivados só aparecem se o aluno ainda os recebe), com os atuais marcados
+- 4b. Personal marca ou desmarca e salva; os treinos ativos que entraram geram aviso ao aluno
+
 **Regras:**
 - O treino nasce sem alunos: fica invisível para todos (rascunho ou modelo) até ser atribuído; criar não gera notificação
+- O aviso "Novo aluno vinculado" leva à página do aluno e lembra de atribuir um treino
+- Aluno sem treino atribuído não entra na checagem de "aluno parado" (UC019); a contagem de quem nunca treinou parte do que for mais recente entre o vínculo e a primeira atribuição
 - O aluno só vê e executa treinos ativos atribuídos a ele; treino não atribuído, inativo ou arquivado responde 404
 - Treino de vários alunos: mudanças valem para todos; a tela avisa e sugere duplicar para algo individual
 - A cópia nunca herda os alunos do original

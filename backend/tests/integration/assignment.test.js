@@ -288,4 +288,115 @@ describe('atribuição de treinos a alunos', () => {
       assert.ok(copy.name.endsWith('(cópia)'));
     });
   });
+
+  describe('atribuir a partir do aluno', () => {
+    const studentWorkouts = (personal, id) => api('GET', `/api/personal/students/${id}/workouts`, { token: personal.token });
+    const putWorkouts = (personal, id, ids) => api('PUT', `/api/personal/students/${id}/workouts`, { token: personal.token, body: { workout_ids: ids } });
+
+    it('lista os treinos do aluno, atribui vários de uma vez e a lista enviada é a lista final', async () => {
+      const personal = await registerPersonal();
+      const student = await registerStudent('Maria');
+      await link(student, personal, { assign: false });
+      const id = await studentIdOf(personal, student);
+      const { workout: a } = await create(personal, { name: 'Treino A', exercises: [{ name: 'Supino' }] });
+      const { workout: b } = await create(personal, { name: 'Treino B', exercises: [{ name: 'Remada' }] });
+
+      assert.deepEqual((await studentWorkouts(personal, id)).data, []);
+
+      const res = await putWorkouts(personal, id, [a.id, b.id]);
+      assert.equal(res.status, 200);
+      assert.equal(res.data.added, 2);
+      assert.deepEqual(res.data.workouts.map((w) => w.name).sort(), ['Treino A', 'Treino B']);
+      assert.equal((await studentList(student, personal)).data.length, 2);
+
+      // Tira o A: o aluno deixa de ver, o B continua
+      const swap = await putWorkouts(personal, id, [b.id]);
+      assert.equal(swap.data.removed, 1);
+      assert.deepEqual((await studentList(student, personal)).data.map((w) => w.name), ['Treino B']);
+      assert.equal((await api('GET', `/api/workouts/${a.id}`, { token: personal.token })).data.students.length, 0);
+
+      assert.equal((await putWorkouts(personal, id, [])).data.workouts.length, 0);
+      assert.equal((await studentList(student, personal)).data.length, 0);
+    });
+
+    it('avisa o aluno só dos treinos ativos que entraram agora', async () => {
+      const personal = await registerPersonal('Carlos Lima');
+      const student = await registerStudent('Maria');
+      await link(student, personal, { assign: false });
+      const id = await studentIdOf(personal, student);
+      const { workout: active } = await create(personal, { name: 'Ativo' });
+      const { workout: archived } = await create(personal, { name: 'Arquivado' });
+      await api('PATCH', `/api/workouts/${archived.id}/status`, { token: personal.token, body: { status: 'archived' } });
+
+      await putWorkouts(personal, id, [active.id, archived.id]);
+      const news = (await notificationsOf(student)).filter((n) => n.type === 'workout_created');
+      assert.equal(news.length, 1);
+      assert.match(news[0].body, /Ativo/);
+
+      await putWorkouts(personal, id, [active.id, archived.id]);
+      assert.equal((await notificationsOf(student)).filter((n) => n.type === 'workout_created').length, 1, 'repetir a mesma lista não avisa de novo');
+    });
+
+    it('recusa treino de outro personal (a lista inteira) e aluno que não é seu', async () => {
+      const personal = await registerPersonal();
+      const other = await registerPersonal();
+      const mine = await registerStudent();
+      const theirs = await registerStudent();
+      await link(mine, personal, { assign: false });
+      await link(theirs, other, { assign: false });
+      const { workout } = await create(personal);
+      const { workout: foreign } = await create(other);
+      const id = await studentIdOf(personal, mine);
+
+      assert.equal((await putWorkouts(personal, id, [workout.id, foreign.id])).status, 400);
+      assert.equal((await putWorkouts(personal, id, [999999])).status, 400);
+      assert.deepEqual((await studentWorkouts(personal, id)).data, [], 'é tudo ou nada');
+
+      const theirId = await studentIdOf(other, theirs);
+      assert.equal((await studentWorkouts(personal, theirId)).status, 404);
+      assert.equal((await putWorkouts(personal, theirId, [workout.id])).status, 404);
+    });
+
+    it('não mexe nas atribuições de treinos de outros personals do mesmo aluno', async () => {
+      const personal = await registerPersonal();
+      const other = await registerPersonal();
+      const student = await registerStudent();
+      await link(student, personal, { assign: false });
+      await link(student, other, { assign: false });
+      const { workout: mine } = await create(personal, { name: 'Meu' });
+      const { workout: theirs } = await create(other, { name: 'Do outro' });
+      await assign(other, theirs, [student]);
+      const id = await studentIdOf(personal, student);
+
+      await putWorkouts(personal, id, [mine.id]);
+      await putWorkouts(personal, id, []);
+      assert.equal((await api('GET', `/api/workouts/${theirs.id}`, { token: other.token })).data.students.length, 1, 'o treino do outro personal continua atribuído');
+    });
+
+    it('valida o corpo e exige personal', async () => {
+      const personal = await registerPersonal();
+      const student = await registerStudent();
+      await link(student, personal, { assign: false });
+      const id = await studentIdOf(personal, student);
+      const send = (body, who = personal) => api('PUT', `/api/personal/students/${id}/workouts`, { token: who.token, body });
+
+      assert.equal((await send({})).status, 400);
+      assert.equal((await send({ workout_ids: 'x' })).status, 400);
+      assert.equal((await send({ workout_ids: [1, 1] })).status, 400);
+      assert.equal((await send({ workout_ids: [] }, student)).status, 401);
+    });
+  });
+
+  describe('aviso de aluno novo ao personal', () => {
+    it('leva à página do aluno e lembra de atribuir treino', async () => {
+      const personal = await registerPersonal();
+      const student = await registerStudent('Maria Souza');
+      await link(student, personal, { assign: false });
+
+      const note = (await notificationsOf(personal)).find((n) => n.type === 'student_linked');
+      assert.ok(note);
+      assert.match(note.body, /Atribua um treino/);
+      assert.equal(note.link, `/alunos/${await studentIdOf(personal, student)}`);
+    });
+  });
 });

@@ -1,6 +1,6 @@
 const { describe, it, before, after } = require('node:test');
 const assert = require('node:assert/strict');
-const { startServer, stopServer, api, registerPersonal, registerStudent, link, createWorkout } = require('../helpers');
+const { startServer, stopServer, api, registerPersonal, registerStudent, link, createWorkout, assign } = require('../helpers');
 const MailService = require('../../src/services/mailService');
 const InactivityService = require('../../src/services/inactivityService');
 const pool = require('../../src/config/database');
@@ -141,8 +141,11 @@ describe('progressão automática', () => {
   });
 
   describe('aviso de aluno parado', () => {
-    const backdateLink = (student, days) =>
-      pool.execute('UPDATE personal_student SET linked_at = DATE_SUB(NOW(), INTERVAL ? DAY) WHERE student_id = ?', [days, student.student.id]);
+    // Recua o vínculo e as atribuições de treino do aluno: quem nunca treinou conta a partir do mais recente dos dois
+    const backdateLink = async (student, days) => {
+      await pool.execute('UPDATE personal_student SET linked_at = DATE_SUB(NOW(), INTERVAL ? DAY) WHERE student_id = ?', [days, student.student.id]);
+      await pool.execute('UPDATE workout_students SET assigned_at = DATE_SUB(NOW(), INTERVAL ? DAY) WHERE student_id = ?', [days, student.student.id]);
+    };
     const notes = async (user, type) => (await api('GET', '/api/notifications', { token: user.token })).data.items.filter((n) => n.type === type);
 
     it('avisa personal (no app) e aluno (no app e e-mail) uma única vez, mesmo rodando de novo', async () => {
@@ -226,6 +229,54 @@ describe('progressão automática', () => {
       await InactivityService.run({ days: 7 });
       assert.equal((await notes(student, 'inactivity_reminder')).length, 1);
       assert.equal(MailService.getOutbox().filter((m) => m.to === student.email).length, before);
+    });
+
+    it('aluno sem treino atribuído não é cobrado, mesmo com treino ativo de outro aluno', async () => {
+      const p = await registerPersonal('Personal Dois Alunos');
+      const withWorkout = await registerStudent('Com Treino');
+      const without = await registerStudent('Sem Treino Atribuido');
+      await link(withWorkout, p, { assign: false });
+      await link(without, p, { assign: false });
+      const { workout } = await createWorkout(p, { exercises: [{ name: 'X', min_series: 1, min_reps: 5 }], assign: false });
+      await assign(p, workout, [withWorkout]);
+      await backdateLink(withWorkout, 20);
+      await backdateLink(without, 20);
+
+      await InactivityService.run({ days: 7 });
+      const alerts = await notes(p, 'student_inactive');
+      assert.equal(alerts.length, 1, 'só quem tem treino para fazer');
+      assert.match(alerts[0].title, /Com Treino/);
+      assert.equal((await notes(without, 'inactivity_reminder')).length, 0, 'sem treino atribuído, sem e-mail de "volte a treinar"');
+    });
+
+    it('aluno antigo que acabou de receber treino não nasce parado; passa a contar da atribuição', async () => {
+      const p = await registerPersonal('Personal Atribui Hoje');
+      const student = await registerStudent('Veterano Sem Treino');
+      await link(student, p, { assign: false });
+      await pool.execute('UPDATE personal_student SET linked_at = DATE_SUB(NOW(), INTERVAL 30 DAY) WHERE student_id = ?', [student.student.id]);
+      const { workout } = await createWorkout(p, { exercises: [{ name: 'X', min_series: 1, min_reps: 5 }], assign: false });
+      await assign(p, workout, [student]);
+
+      await InactivityService.run({ days: 7 });
+      assert.equal((await notes(p, 'student_inactive')).length, 0, 'vinculado há 30 dias, mas o treino chegou agora');
+
+      await pool.execute('UPDATE workout_students SET assigned_at = DATE_SUB(NOW(), INTERVAL 9 DAY) WHERE student_id = ?', [student.student.id]);
+      await InactivityService.run({ days: 7 });
+      const alerts = await notes(p, 'student_inactive');
+      assert.equal(alerts.length, 1);
+      assert.match(alerts[0].body, /9 dias/, 'conta desde que o treino foi atribuído');
+    });
+
+    it('treino atribuído mas inativo ou arquivado não gera cobrança', async () => {
+      const p = await registerPersonal('Personal Arquivou');
+      const student = await registerStudent('Treino Arquivado');
+      await link(student, p);
+      const { workout } = await createWorkout(p, { exercises: [{ name: 'X', min_series: 1, min_reps: 5 }] });
+      await backdateLink(student, 20);
+      await api('PATCH', `/api/workouts/${workout.id}/status`, { token: p.token, body: { status: 'archived' } });
+
+      await InactivityService.run({ days: 7 });
+      assert.equal((await notes(p, 'student_inactive')).length, 0);
     });
 
     it('aluno desvinculado deixa de ser avisado', async () => {

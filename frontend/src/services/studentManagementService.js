@@ -30,6 +30,16 @@ class StudentManagementService {
     return request(api.post('/personal/students/import', { csv, dry_run: dryRun }));
   }
 
+  /** Treinos que o aluno recebe deste personal. */
+  static workouts(studentId) {
+    return request(api.get(`${base(studentId)}/workouts`));
+  }
+
+  /** Define os treinos do aluno (lista final de ids). Devolve {workouts, added, removed}. */
+  static assignWorkouts(studentId, workoutIds) {
+    return request(api.put(`${base(studentId)}/workouts`, { workout_ids: workoutIds }));
+  }
+
   static notes(studentId) {
     return request(api.get(`${base(studentId)}/notes`));
   }

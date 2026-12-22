@@ -7,7 +7,8 @@ import { Button } from '../components/Button';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { Icon } from '../components/Icon';
 import { Textarea } from '../components/Textarea';
-import { formatDate } from '../constants/workout';
+import { AssignWorkoutsModal } from '../components/AssignWorkoutsModal';
+import { formatDate, PERIOD_LABELS, STATUS_LABELS } from '../constants/workout';
 import '../styles/reports.css';
 import '../styles/students.css';
 
@@ -38,11 +39,18 @@ export default function StudentDetailPage() {
   const [pendingDelete, setPendingDelete] = useState(null);
   const [confirmRemove, setConfirmRemove] = useState(false);
   const [notFound, setNotFound] = useState(false);
+  const [workouts, setWorkouts] = useState([]);
+  const [assignOpen, setAssignOpen] = useState(false);
 
   const reload = useCallback(async () => {
-    const [n, h] = await Promise.all([StudentManagementService.notes(studentId), StudentManagementService.history(studentId)]);
+    const [n, h, w] = await Promise.all([
+      StudentManagementService.notes(studentId),
+      StudentManagementService.history(studentId),
+      StudentManagementService.workouts(studentId),
+    ]);
     setNotes(n);
     setHistory(h);
+    setWorkouts(w);
   }, [studentId]);
 
   useEffect(() => {
@@ -135,6 +143,35 @@ export default function StudentDetailPage() {
           </div>
         )}
 
+        {student && (
+          <section className="rep-panel" aria-labelledby="stu-workouts">
+            <div className="rep-panel__head">
+              <h2 id="stu-workouts" className="rep-panel__title">Treinos</h2>
+              <Button size="sm" onClick={() => setAssignOpen(true)}>Atribuir treinos</Button>
+            </div>
+
+            {workouts.length === 0 ? (
+              <p className="empty-state">
+                Nenhum treino atribuído: {student.name} ainda não vê nenhum treino. Use "Atribuir treinos" para liberar.
+              </p>
+            ) : (
+              <ul className="stu-workouts">
+                {workouts.map((workout) => (
+                  <li key={workout.id}>
+                    <Link to={`/treinos/${workout.id}`} className="stu-workouts__item">
+                      <span className="stu-workouts__name">{workout.name}</span>
+                      <span className="stu-workouts__meta">
+                        {PERIOD_LABELS[workout.period]}
+                        {workout.status !== 'active' ? ` · ${STATUS_LABELS[workout.status]}` : ''}
+                      </span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        )}
+
         <section className="rep-panel" aria-labelledby="stu-notes">
           <div className="rep-panel__head">
             <h2 id="stu-notes" className="rep-panel__title">Anotações</h2>
@@ -216,6 +253,17 @@ export default function StudentDetailPage() {
         </section>
       </div>
 
+      {student && (
+        <AssignWorkoutsModal
+          open={assignOpen}
+          student={student}
+          onClose={() => setAssignOpen(false)}
+          onSaved={async () => {
+            await reload();
+            setAssignOpen(false);
+          }}
+        />
+      )}
       <ConfirmDialog
         open={Boolean(pendingDelete)}
         title="Excluir anotação?"

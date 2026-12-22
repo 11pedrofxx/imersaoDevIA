@@ -18,4 +18,21 @@ const importSchema = Joi.object({
   dry_run: Joi.boolean().default(false),
 });
 
-module.exports = { noteSchema, importSchema };
+const assignWorkoutsSchema = Joi.object({
+  workout_ids: Joi.array()
+    .items(Joi.number().integer().min(1))
+    .unique()
+    .max(500)
+    .required()
+    .messages({
+      'any.required': 'Informe os treinos do aluno',
+      'array.base': 'Treinos devem ser uma lista de ids',
+      'array.unique': 'Treinos não podem repetir',
+      'array.max': 'Treinos demais em uma única atribuição',
+      'number.base': 'Id de treino inválido',
+      'number.integer': 'Id de treino inválido',
+      'number.min': 'Id de treino inválido',
+    }),
+});
+
+module.exports = { noteSchema, importSchema, assignWorkoutsSchema };

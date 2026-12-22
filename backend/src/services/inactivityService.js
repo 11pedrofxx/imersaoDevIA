@@ -14,9 +14,11 @@ function inactivityDays() {
 
 class InactivityService {
   /**
-   * Alunos vinculados que estão parados: têm treino ativo do personal e o último treino finalizado
-   * (ou, se nunca treinaram, o vínculo) é de `days` dias ou mais. Os dias são calculados no SQL
-   * para não depender do fuso do Node.
+   * Alunos vinculados que estão parados: têm um treino ativo atribuído a eles e o último treino
+   * finalizado é de `days` dias ou mais. Quem nunca treinou conta a partir do que for mais recente entre
+   * o vínculo e a primeira atribuição de treino (um aluno antigo que acabou de receber treino não nasce "parado").
+   * Aluno sem treino atribuído não é cobrado: não há o que treinar.
+   * Os dias são calculados no SQL para não depender do fuso do Node.
    */
   static async findInactive(days) {
     const [rows] = await pool.query(
@@ -24,20 +26,25 @@ class InactivityService {
               pu.id AS personal_user_id, pu.name AS personal_name,
               su.id AS student_user_id, su.name AS student_name, su.email AS student_email,
               su.email_notifications,
-              TIMESTAMPDIFF(DAY, COALESCE(last.last_at, ps.linked_at), NOW()) AS days_since
+              TIMESTAMPDIFF(DAY, COALESCE(last.last_at, GREATEST(ps.linked_at, assigned.since)), NOW()) AS days_since
          FROM personal_student ps
          JOIN personals p ON p.id = ps.personal_id
          JOIN users pu ON pu.id = p.user_id
          JOIN students s ON s.id = ps.student_id
          JOIN users su ON su.id = s.user_id
+         JOIN (
+           SELECT ws.student_id, w.personal_id, MIN(ws.assigned_at) AS since
+             FROM workout_students ws JOIN workouts w ON w.id = ws.workout_id
+            WHERE w.status = 'active'
+            GROUP BY ws.student_id, w.personal_id
+         ) assigned ON assigned.student_id = ps.student_id AND assigned.personal_id = ps.personal_id
          LEFT JOIN (
            SELECT e.student_id, w.personal_id, MAX(e.executed_at) AS last_at
              FROM workout_executions e JOIN workouts w ON w.id = e.workout_id
             WHERE e.duration IS NOT NULL
             GROUP BY e.student_id, w.personal_id
          ) last ON last.student_id = ps.student_id AND last.personal_id = ps.personal_id
-        WHERE EXISTS (SELECT 1 FROM workouts w2 WHERE w2.personal_id = ps.personal_id AND w2.status = 'active')
-          AND TIMESTAMPDIFF(DAY, COALESCE(last.last_at, ps.linked_at), NOW()) >= ?
+        WHERE TIMESTAMPDIFF(DAY, COALESCE(last.last_at, GREATEST(ps.linked_at, assigned.since)), NOW()) >= ?
         ORDER BY days_since DESC`,
       [days]
     );

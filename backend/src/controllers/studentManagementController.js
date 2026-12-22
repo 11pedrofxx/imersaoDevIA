@@ -1,7 +1,7 @@
 const StudentManagementService = require('../services/studentManagementService');
 const StudentImportService = require('../services/studentImportService');
 const { validate, parseId } = require('../validators/validate');
-const { noteSchema, importSchema } = require('../validators/studentManagementValidator');
+const { noteSchema, importSchema, assignWorkoutsSchema } = require('../validators/studentManagementValidator');
 
 const studentId = (req) => parseId(req.params.studentId, 'ID do aluno');
 
@@ -20,6 +20,25 @@ class StudentManagementController {
     try {
       const data = await StudentManagementService.detail(req.user.personalId, studentId(req));
       res.json({ message: 'Aluno', data });
+    } catch (err) {
+      next(err);
+    }
+  }
+
+  static async listWorkouts(req, res, next) {
+    try {
+      const data = await StudentManagementService.listWorkouts(req.user.personalId, studentId(req));
+      res.json({ message: 'Treinos do aluno', data });
+    } catch (err) {
+      next(err);
+    }
+  }
+
+  static async assignWorkouts(req, res, next) {
+    try {
+      const { workout_ids: workoutIds } = validate(req.body, assignWorkoutsSchema);
+      const data = await StudentManagementService.assignWorkouts(req.user.personalId, studentId(req), workoutIds);
+      res.json({ message: 'Treinos do aluno atualizados com sucesso', data });
     } catch (err) {
       next(err);
     }

@@ -13,6 +13,8 @@ router.post('/import', importLimiter, Controller.importStudents);
 
 router.get('/:studentId', Controller.detail);
 router.get('/:studentId/history', Controller.history);
+router.get('/:studentId/workouts', Controller.listWorkouts);
+router.put('/:studentId/workouts', Controller.assignWorkouts);
 router.get('/:studentId/notes', Controller.listNotes);
 router.post('/:studentId/notes', Controller.addNote);
 router.put('/:studentId/notes/:noteId', Controller.updateNote);

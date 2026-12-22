@@ -60,6 +60,67 @@ class WorkoutStudent {
   }
 
   /**
+   * Treinos de um personal que estão atribuídos a um aluno (mais recentes primeiro)
+   * @returns {Promise<{id: number, name: string, period: string, status: string}[]>}
+   */
+  static async listWorkoutsOfStudent(personalId, studentId) {
+    const [rows] = await pool.execute(
+      `SELECT w.id, w.name, w.period, w.status
+         FROM workout_students ws
+         JOIN workouts w ON w.id = ws.workout_id
+        WHERE w.personal_id = ? AND ws.student_id = ?
+        ORDER BY w.created_at DESC, w.id DESC`,
+      [personalId, studentId]
+    );
+
+    return rows;
+  }
+
+  /**
+   * Define exatamente quais treinos do personal o aluno recebe: inclui os novos e tira os que saíram, numa transação.
+   * Só mexe em treinos desse personal.
+   * @param {number[]} workoutIds - lista final de treinos do personal para o aluno
+   * @returns {Promise<{added: number[], removed: number[]}>}
+   */
+  static async setWorkoutsForStudent(personalId, studentId, workoutIds) {
+    const connection = await pool.getConnection();
+
+    try {
+      await connection.beginTransaction();
+
+      const [current] = await connection.execute(
+        `SELECT ws.workout_id FROM workout_students ws
+           JOIN workouts w ON w.id = ws.workout_id
+          WHERE w.personal_id = ? AND ws.student_id = ?`,
+        [personalId, studentId]
+      );
+      const currentIds = current.map((row) => row.workout_id);
+      const added = workoutIds.filter((id) => !currentIds.includes(id));
+      const removed = currentIds.filter((id) => !workoutIds.includes(id));
+
+      for (const workoutId of added) {
+        await connection.execute('INSERT INTO workout_students (workout_id, student_id) VALUES (?, ?)', [workoutId, studentId]);
+      }
+
+      if (removed.length > 0) {
+        const placeholders = removed.map(() => '?').join(', ');
+        await connection.execute(
+          `DELETE FROM workout_students WHERE student_id = ? AND workout_id IN (${placeholders})`,
+          [studentId, ...removed]
+        );
+      }
+
+      await connection.commit();
+      return { added, removed };
+    } catch (err) {
+      await connection.rollback();
+      throw err;
+    } finally {
+      connection.release();
+    }
+  }
+
+  /**
    * Define exatamente quais alunos recebem o treino: inclui os novos e tira os que saíram, numa transação.
    * @param {number} workoutId
    * @param {number[]} studentIds - lista final (sem repetir)

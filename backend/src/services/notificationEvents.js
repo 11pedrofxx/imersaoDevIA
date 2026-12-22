@@ -22,8 +22,8 @@ class NotificationEvents {
       await NotificationService.notify(personal.user_id, {
         type: 'student_linked',
         title: 'Novo aluno vinculado',
-        body: `${studentUser.name} entrou pelo seu código.`,
-        link: '/dashboard',
+        body: `${studentUser.name} entrou pelo seu código. Atribua um treino para começar.`,
+        link: `/alunos/${studentId}`,
       });
     } catch (err) {
       console.error('❌ Evento studentLinked:', err.message);
