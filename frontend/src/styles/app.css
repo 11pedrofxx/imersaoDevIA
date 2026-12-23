@@ -4,6 +4,7 @@
    ========================================================================== */
 
 :root {
+  color-scheme: dark;
   --color-primary: #c8f560;
   --color-primary-light: #c8f560;
   --color-background: #0b0c0f;
@@ -183,10 +184,11 @@ a.button {
 }
 
 .form-input {
+  --input-bg: var(--color-background-secondary);
   width: 100%;
   height: 52px;
   padding: 0 16px;
-  background: var(--color-background-secondary);
+  background: var(--input-bg);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
   color: var(--color-text-primary);
@@ -212,8 +214,26 @@ a.button {
    então o campo afunda para o fundo da página e continua visível */
 .card .form-input,
 .modal .form-input {
-  background: var(--color-background);
+  --input-bg: var(--color-background);
   border-color: rgba(255, 255, 255, 0.12);
+}
+
+/* Preenchimento automático do navegador (credenciais salvas): o Chrome pinta o campo de azul-claro/branco
+   e põe o texto preto. Cobrimos a cor com uma sombra interna do mesmo fundo do campo e fixamos a cor do texto. */
+.form-input:-webkit-autofill,
+.form-input:-webkit-autofill:hover,
+.form-input:-webkit-autofill:focus,
+.form-input:-webkit-autofill:active {
+  -webkit-text-fill-color: var(--color-text-primary);
+  caret-color: var(--color-text-primary);
+  box-shadow: 0 0 0 1000px var(--input-bg) inset;
+  -webkit-box-shadow: 0 0 0 1000px var(--input-bg) inset;
+  transition: background-color 9999s ease-in-out 0s;
+}
+
+.form-input:-webkit-autofill:focus {
+  box-shadow: 0 0 0 1000px var(--input-bg) inset, 0 0 0 3px rgba(200, 245, 96, 0.15);
+  -webkit-box-shadow: 0 0 0 1000px var(--input-bg) inset, 0 0 0 3px rgba(200, 245, 96, 0.15);
 }
 
 .card .form-input:hover:not(:disabled):not(:focus),

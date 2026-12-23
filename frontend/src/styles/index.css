@@ -339,11 +339,14 @@ code {
   gap: var(--spacing-md);
 }
 
-.register-option {
-  text-align: left;
-  padding: var(--spacing-md);
+/* `.button` centraliza o conteúdo; aqui cada opção é um bloco alinhado à esquerda */
+.button.register-option {
   display: flex;
   align-items: flex-start;
+  justify-content: flex-start;
+  height: auto;
+  padding: var(--spacing-md);
+  text-align: left;
 }
 
 .register-option-content {
@@ -359,6 +362,7 @@ code {
 .register-option-content p {
   margin: 0;
   font-size: 12px;
+  font-weight: 400;
   color: var(--color-text-secondary);
 }
 

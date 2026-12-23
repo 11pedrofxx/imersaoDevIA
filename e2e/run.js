@@ -384,6 +384,83 @@ test('login pelo formulário leva cada perfil à sua tela inicial, rotas protegi
   });
 });
 
+/** Elementos visíveis com fundo claro (fora o verde da marca): em tema escuro isso é sinal de estilo do navegador vazando. */
+const findLightElements = () => {
+  const found = [];
+  const luminance = (r, g, b) => (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
+
+  for (const el of document.querySelectorAll('body *')) {
+    const style = getComputedStyle(el);
+    const rect = el.getBoundingClientRect();
+    if (rect.width * rect.height < 150 || style.visibility === 'hidden' || style.display === 'none') continue;
+
+    const match = style.backgroundColor.match(/rgba?\(([\d.]+),\s*([\d.]+),\s*([\d.]+)(?:,\s*([\d.]+))?\)/);
+    if (!match) continue;
+    const [r, g, b] = [Number(match[1]), Number(match[2]), Number(match[3])];
+    const alpha = match[4] === undefined ? 1 : Number(match[4]);
+    const isBrandGreen = g > r && g > b + 60 && r > 150;
+    if (alpha >= 0.5 && luminance(r, g, b) >= 0.55 && !isBrandGreen) {
+      found.push(`${el.tagName.toLowerCase()}.${String(el.className).split(' ')[0]} "${(el.innerText || '').trim().slice(0, 24)}" ${style.backgroundColor}`);
+    }
+  }
+
+  return found;
+};
+
+test('nenhuma tela tem elemento claro demais (cadastro, login, campos e checkboxes) e o tema escuro vale para o navegador', async () => {
+  const personal = await newPersonal();
+  await newLinkedStudent(personal, 'Maria Souza');
+  await newWorkout(personal, 'Treino A');
+  const offenders = [];
+
+  // Sem login: cadastro (escolha do tipo e formulário), login e recuperação de senha
+  const anonymous = await browser.newContext({ viewport: DESKTOP });
+  const anon = await anonymous.newPage();
+  for (const route of ['/login', '/register', '/esqueci-senha']) {
+    await open(anon, route);
+    for (const item of await anon.evaluate(findLightElements)) offenders.push(`${route}: ${item}`);
+  }
+  await open(anon, '/register');
+  const option = anon.locator('.register-option').first();
+  assert.match(await option.getAttribute('class'), /button--outline/, 'a opção do cadastro mantém as classes do botão');
+  await option.click();
+  for (const item of await anon.evaluate(findLightElements)) offenders.push(`/register (formulário): ${item}`);
+
+  // O preenchimento automático do Chrome (credenciais salvas) é tratado e o navegador sabe que o tema é escuro
+  const theme = await anon.evaluate(() => {
+    let autofillRules = 0;
+    for (const sheet of document.styleSheets) {
+      let rules;
+      try {
+        rules = sheet.cssRules;
+      } catch {
+        continue; // folha de outro domínio (fontes): o navegador não deixa ler
+      }
+      for (const rule of rules) if (rule.cssText.includes(':-webkit-autofill')) autofillRules += 1;
+    }
+    return { autofillRules, colorScheme: getComputedStyle(document.documentElement).colorScheme };
+  });
+  assert.ok(theme.autofillRules >= 2, 'regras de preenchimento automático carregadas');
+  assert.equal(theme.colorScheme, 'dark');
+  await anonymous.close();
+
+  // Logado: telas com campos, modais e caixas de seleção
+  await withPage(personal, DESKTOP, async (page) => {
+    for (const route of ['/dashboard', '/treinos/novo', '/alunos']) {
+      await open(page, route);
+      for (const item of await page.evaluate(findLightElements)) offenders.push(`${route}: ${item}`);
+    }
+
+    await open(page, '/dashboard');
+    await page.locator('.row-menu > button').first().click();
+    await page.getByRole('menuitem', { name: 'Atribuir a alunos' }).click();
+    await page.waitForSelector('.student-picker__row');
+    for (const item of await page.evaluate(findLightElements)) offenders.push(`modal de atribuir: ${item}`);
+  });
+
+  assert.deepEqual(offenders, []);
+});
+
 // ---------- execução ----------
 (async () => {
   browser = await chromium.launch({ executablePath: CHROME, headless: true, args: ['--no-sandbox'] });

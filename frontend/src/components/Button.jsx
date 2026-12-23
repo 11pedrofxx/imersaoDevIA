@@ -10,14 +10,17 @@ export function Button({
   loading = false,
   fullWidth = false,
   onClick,
+  className: extraClassName,
   ...rest
 }) {
+  // `className` da tela soma às classes do botão (antes ele as substituía e o botão perdia todo o estilo)
   const className = [
     'button',
     `button--${variant}`,
     `button--${size}`,
     fullWidth && 'button--full-width',
     disabled && 'button--disabled',
+    extraClassName,
   ]
     .filter(Boolean)
     .join(' ');
