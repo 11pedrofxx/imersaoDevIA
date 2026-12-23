@@ -196,11 +196,29 @@ a.button {
 }
 
 .form-input::placeholder {
-  color: var(--color-text-tertiary);
+  color: var(--color-text-secondary);
+}
+
+.form-input:hover:not(:disabled):not(:focus) {
+  border-color: var(--color-text-tertiary);
 }
 
 .form-input:focus {
   border-color: var(--color-primary);
+  box-shadow: 0 0 0 3px rgba(200, 245, 96, 0.15);
+}
+
+/* Campo dentro de cartão ou modal: a superfície do cartão é da mesma cor do campo,
+   então o campo afunda para o fundo da página e continua visível */
+.card .form-input,
+.modal .form-input {
+  background: var(--color-background);
+  border-color: rgba(255, 255, 255, 0.12);
+}
+
+.card .form-input:hover:not(:disabled):not(:focus),
+.modal .form-input:hover:not(:disabled):not(:focus) {
+  border-color: rgba(255, 255, 255, 0.22);
 }
 
 textarea.form-input,
