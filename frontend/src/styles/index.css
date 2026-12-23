@@ -362,7 +362,6 @@ code {
 .register-option-content p {
   margin: 0;
   font-size: 12px;
-  font-weight: 400;
   color: var(--color-text-secondary);
 }
 

@@ -13,7 +13,7 @@ export function Button({
   className: extraClassName,
   ...rest
 }) {
-  // `className` da tela soma às classes do botão (antes ele as substituía e o botão perdia todo o estilo)
+  // A className passada pela tela soma às classes do botão (antes a substituía e o botão perdia o estilo)
   const className = [
     'button',
     `button--${variant}`,
