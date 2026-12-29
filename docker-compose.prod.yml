@@ -26,6 +26,28 @@ services:
     networks:
       - internal
 
+  # Aplica as migrações pendentes e termina; o backend só sobe se isto der certo
+  migrate:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile.prod
+    image: academia_backend:latest
+    restart: "no"
+    command: ["node", "src/scripts/migrate.js"]
+    environment:
+      DATABASE_HOST: db
+      DATABASE_PORT: 3306
+      DATABASE_NAME: ${DB_NAME:-academia_training}
+      DATABASE_USER: ${DB_USER:-app_user}
+      DATABASE_PASSWORD: ${DB_PASSWORD}
+    volumes:
+      - ./database:/database:ro
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - internal
+
   backend:
     build:
       context: ./backend
@@ -56,6 +78,8 @@ services:
     depends_on:
       db:
         condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
     networks:
       - internal
 

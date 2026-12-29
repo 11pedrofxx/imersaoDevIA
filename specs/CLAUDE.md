@@ -66,7 +66,8 @@ Ao terminar uma mudança, rode no mínimo: testes do backend, lint dos dois lado
 
 ## 5. Banco de dados
 
-- **Mudança de schema:** crie `database/migrations/NNN_descricao.sql` com o próximo número **e** atualize `database/schema.sql` com o estado final. Os dois precisam bater.
+- **Mudança de schema:** crie `database/migrations/NNN_descricao.sql` com o próximo número **e** atualize `database/schema.sql` com o estado final, incluindo o nome do arquivo no `INSERT INTO schema_migrations` do fim. Os dois precisam bater.
+- **Aplicar:** `npm run migrate` em `backend/` (`-- status` e `-- baseline N` também; ver `deploy/README.md`). Banco sem registro exige `baseline`: não rode a 006 duas vezes. O teste que compara migrações com o schema (`tests/integration/migrator.test.js`) só roda com `TEST_DB_ADMIN_PASSWORD` definido (a senha de root do MySQL de teste); sem ela aparece como pulado. Ao criar uma migração, rode-o.
 - **Teste o `schema.sql` num banco novo, nunca no banco de trabalho.** O arquivo começa com `USE academia_training`. Para testar: `sed 's/academia_training/outro_nome/g' database/schema.sql | mysql ...`.
 - **Chaves estrangeiras com `ON DELETE CASCADE`:** apagar um exercício apaga `exercise_records` e `exercise_best_records`; apagar um treino apaga exercícios e atribuições. Pense no histórico antes de apagar.
 - **`exercises.order` não tem índice único.** A unicidade de posição é checada na aplicação (`Exercise.orderTaken`).

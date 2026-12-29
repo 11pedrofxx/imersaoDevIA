@@ -105,6 +105,8 @@ jobs:
           DATABASE_PASSWORD: app_password
           JWT_SECRET: ci-jwt-secret
           JWT_REFRESH_SECRET: ci-jwt-refresh-secret
+          # o teste das migrações cria bancos temporários
+          TEST_DB_ADMIN_PASSWORD: root
         run: |
           # inclui as dependências de desenvolvimento (servidor SMTP usado nos testes)
           npm install --no-audit --no-fund

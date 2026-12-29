@@ -285,3 +285,18 @@ CREATE TABLE student_history (
     REFERENCES students(id) ON DELETE CASCADE ON UPDATE CASCADE,
   KEY idx_history_personal_student (personal_id, student_id, created_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ============ SCHEMA_MIGRATIONS ============
+-- Migrações já contidas neste schema (ver `npm run migrate`). Ao criar uma migração, acrescente-a aqui.
+CREATE TABLE schema_migrations (
+  name VARCHAR(255) NOT NULL PRIMARY KEY,
+  applied_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+INSERT INTO schema_migrations (name) VALUES
+  ('001_catalogo_e_cardio.sql'),
+  ('002_calendario_treino.sql'),
+  ('003_notificacoes_e_recuperacao_senha.sql'),
+  ('004_gestao_alunos.sql'),
+  ('005_progressao.sql'),
+  ('006_atribuicao_treinos.sql');

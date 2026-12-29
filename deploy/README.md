@@ -18,11 +18,30 @@ O primeiro start do banco cria as tabelas (`database/schema.sql`) e pode levar a
 O backend se recusa a subir em produção sem `JWT_SECRET` e `JWT_REFRESH_SECRET`.
 
 ## Atualizar
+Rode nesta ordem (o `alias` só encurta o comando):
 ```bash
+alias dc='docker compose --env-file .env.prod -f docker-compose.prod.yml'
+dc restart db-backup                 # gera um dump do banco agora, antes de mexer
 git pull
-docker compose --env-file .env.prod -f docker-compose.prod.yml up -d --build
+dc build && dc run --rm migrate && dc up -d
 ```
-O `schema.sql` só roda em banco vazio. Mudanças de schema precisam ser aplicadas à mão no banco existente.
+O `&&` importa: se uma migração falhar, a sequência para e a **versão antiga continua no ar**.
+Se você rodar direto `dc up -d --build` e a migração falhar, o backend antigo já terá sido removido e o app
+fica fora do ar até o problema ser resolvido.
+
+## Migrações do banco
+O `schema.sql` só roda em banco vazio (e já nasce com todas as migrações registradas). Em um banco que já existe,
+as mudanças ficam em `database/migrations/` e são aplicadas pelo serviço `migrate`, uma única vez cada, em ordem.
+O que já foi aplicado fica na tabela `schema_migrations`. O backend só sobe se o `migrate` terminar bem.
+```bash
+dc run --rm migrate node src/scripts/migrate.js status       # aplicadas e pendentes
+dc run --rm migrate node src/scripts/migrate.js baseline 3   # só para banco anterior a este controle
+```
+- **Banco sem registro** (criado antes do controle): o `migrate` se recusa a rodar. Informe com `baseline N` o número
+  da última migração que ele já tem (0 = nenhuma). Não chute: repetir uma migração pode alterar dados
+  (a 006 reatribui todos os treinos a todos os alunos).
+- **Se uma migração falhar**: o MySQL não desfaz mudanças de estrutura. Veja no log o que chegou a ser aplicado,
+  corrija (ou restaure o dump) e rode de novo.
 
 ## Operação
 ```bash
