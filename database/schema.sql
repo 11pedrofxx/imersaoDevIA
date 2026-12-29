@@ -2,12 +2,10 @@
 -- Academia Training App - Database Schema v1.0
 -- ============================================
 
--- Criar banco de dados
-CREATE DATABASE IF NOT EXISTS academia_training
-  DEFAULT CHARACTER SET utf8mb4
-  DEFAULT COLLATE utf8mb4_unicode_ci;
-
-USE academia_training;
+-- As tabelas são criadas no banco selecionado: este script não cria nem escolhe banco.
+-- No Docker, o nome vem de MYSQL_DATABASE (DB_NAME no .env.prod). À mão, crie o banco e informe o nome:
+--   mysql -u root -p -e "CREATE DATABASE nome CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci"
+--   mysql -u root -p nome < database/schema.sql
 
 -- ============ USERS ============
 CREATE TABLE users (

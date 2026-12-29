@@ -12,6 +12,11 @@ describe('arquivos de migração', () => {
     assert.deepEqual(numbers, numbers.map((_, index) => index + 1));
   });
 
+  it('o schema.sql não escolhe o banco (o nome vem de fora, ex.: DB_NAME em produção)', () => {
+    const schema = fs.readFileSync(path.join(DATABASE, 'schema.sql'), 'utf8');
+    assert.doesNotMatch(schema, /^\s*(USE\s|CREATE\s+DATABASE|DROP\s+DATABASE)/im);
+  });
+
   it('estão todos registrados no schema.sql (senão uma instalação nova rodaria a migração de novo)', () => {
     const schema = fs.readFileSync(path.join(DATABASE, 'schema.sql'), 'utf8');
     const recorded = schema.slice(schema.indexOf('INSERT INTO schema_migrations'));

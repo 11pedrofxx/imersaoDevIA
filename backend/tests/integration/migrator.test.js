@@ -17,7 +17,7 @@ const skip = ADMIN_PASSWORD ? false : 'defina TEST_DB_ADMIN_PASSWORD para testar
 
 /** SQL de um schema sem o CREATE DATABASE / USE, para carregar em outro banco. */
 const readSchema = (file) =>
-  fs.readFileSync(file, 'utf8').replace(/CREATE DATABASE[^;]*;/, '').replace(/^USE [^;]*;/m, '');
+  fs.readFileSync(file, 'utf8').replace(/^CREATE DATABASE[^;]*;/m, '').replace(/^USE [^;]*;/m, '');
 
 describe('executor de migrações', { skip }, () => {
   const created = [];

@@ -68,7 +68,7 @@ Ao terminar uma mudança, rode no mínimo: testes do backend, lint dos dois lado
 
 - **Mudança de schema:** crie `database/migrations/NNN_descricao.sql` com o próximo número **e** atualize `database/schema.sql` com o estado final, incluindo o nome do arquivo no `INSERT INTO schema_migrations` do fim. Os dois precisam bater.
 - **Aplicar:** `npm run migrate` em `backend/` (`-- status` e `-- baseline N` também; ver `deploy/README.md`). Banco sem registro exige `baseline`: não rode a 006 duas vezes. O teste que compara migrações com o schema (`tests/integration/migrator.test.js`) só roda com `TEST_DB_ADMIN_PASSWORD` definido (a senha de root do MySQL de teste); sem ela aparece como pulado. Ao criar uma migração, rode-o.
-- **Teste o `schema.sql` num banco novo, nunca no banco de trabalho.** O arquivo começa com `USE academia_training`. Para testar: `sed 's/academia_training/outro_nome/g' database/schema.sql | mysql ...`.
+- **Teste o `schema.sql` num banco novo, nunca no banco de trabalho.** Ele não tem `USE` nem `CREATE DATABASE`: cria as tabelas no banco informado (`mysql ... nome_do_banco < database/schema.sql`). Não os recoloque: o `DB_NAME` de produção deixaria de funcionar.
 - **Chaves estrangeiras com `ON DELETE CASCADE`:** apagar um exercício apaga `exercise_records` e `exercise_best_records`; apagar um treino apaga exercícios e atribuições. Pense no histórico antes de apagar.
 - **`exercises.order` não tem índice único.** A unicidade de posição é checada na aplicação (`Exercise.orderTaken`).
 - **Datas:** a sessão do MySQL está em UTC e o Node está em UTC−3. Contas de dias (dias sem treinar, dia da semana) devem ser feitas **no SQL** (`TIMESTAMPDIFF`, `CURDATE`), não no JavaScript.
@@ -124,7 +124,7 @@ Ao terminar uma mudança, rode no mínimo: testes do backend, lint dos dois lado
 
 ## 11. Armadilhas conhecidas
 
-- `schema.sql` começa com `USE academia_training`: nunca carregue esse arquivo num banco que não seja de teste sem trocar o nome antes.
+- Carregar `schema.sql` à mão exige informar o banco de destino; confira o nome antes de rodar.
 - `scratchpad/` (a pasta temporária da sessão) é apagada em limpezas. Nada que precise ser mantido deve ficar só lá.
 - Testes de tela criam dados reais no banco que estiver apontado. Use um banco de teste.
 - `order` é palavra reservada no MySQL: escreva sempre entre crases.
